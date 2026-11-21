@@ -301,7 +301,7 @@ export const assignRideDriver = async (req: Request, res: Response, next: NextFu
 export const getNearbyDrivers = async (req: Request, res: Response, next: NextFunction) => {
   try {
     const input = findNearbyDriversSchema.parse(req.body);
-    const drivers = await matchingService.findAvailableDrivers(
+    let drivers = await matchingService.findAvailableDrivers(
       { lat: input.pickupLat, lng: input.pickupLng },
       {
         maxRadiusKm: input.maxRadiusKm,
@@ -310,11 +310,55 @@ export const getNearbyDrivers = async (req: Request, res: Response, next: NextFu
       }
     );
 
+    // If none found within initial radius, expand up to 100km for wide-area & demo setups
+    if (drivers.length === 0 && (!input.maxRadiusKm || input.maxRadiusKm <= 15.0)) {
+      drivers = await matchingService.findAvailableDrivers(
+        { lat: input.pickupLat, lng: input.pickupLng },
+        {
+          maxRadiusKm: 100.0,
+          vehicleType: input.vehicleType,
+          limit: input.limit,
+        }
+      );
+    }
+
+    // Privacy-preserving coordinate snapping (~500m grid cell) for pre-match passenger radar
+    const snapToGrid = (val: number, step = 0.005) =>
+      parseFloat((Math.round(val / step) * step).toFixed(4));
+
+    const coarseDrivers = drivers.map((d: any) => ({
+      id: d.id,
+      driverId: d.driverId ?? d.id,
+      name: d.name,
+      vehicleType: d.vehicleType,
+      vehicleModel: d.vehicleModel,
+      vehiclePlate: d.vehiclePlate,
+      rating: d.rating,
+      distanceKm: d.distanceKm,
+      estimatedArrivalMin: d.estimatedArrivalMin,
+      currentLat: d.currentLat != null ? snapToGrid(d.currentLat) : null,
+      currentLng: d.currentLng != null ? snapToGrid(d.currentLng) : null,
+      isAvailable: d.isAvailable,
+    }));
+
+    const summary = {
+      radiusKm: input.maxRadiusKm || 5,
+      availableCount: drivers.length,
+      estimatedPickupWaitMin:
+        drivers.length > 0 ? Math.min(8, Math.max(2, Math.round(12 / drivers.length))) : 0,
+      coarsePositions: coarseDrivers.map((cd: any) => ({
+        approxLat: cd.currentLat,
+        approxLng: cd.currentLng,
+        vehicleType: cd.vehicleType,
+      })),
+    };
+
     return res.status(200).json({
       success: true,
       data: {
-        drivers,
-        count: drivers.length,
+        drivers: coarseDrivers,
+        count: coarseDrivers.length,
+        summary,
       },
     });
   } catch (error) {

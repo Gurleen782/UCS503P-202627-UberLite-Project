@@ -8,6 +8,7 @@ import { useRouter } from '../../context/RouterContext';
 import { useAuth } from '../../context/AuthContext';
 import { apiClient } from '../../api/client';
 import type { Ride } from '../../types';
+import { CarIcon } from '../common/Icons';
 
 interface DriverAreaProps {
   onOpenAuth: () => void;
@@ -24,11 +25,6 @@ export const DriverArea: React.FC<DriverAreaProps> = ({ onOpenAuth }) => {
   const [isPolling, setIsPolling] = useState(false);
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
-  /**
-   * Poll the backend for MATCHED rides assigned to this driver.
-   * A MATCHED ride is one the driver hasn't accepted or rejected yet.
-   * Also polls for ACCEPTED / IN_PROGRESS to restore activeTrip after refresh.
-   */
   const pollDriverRides = async () => {
     if (!isAuthenticated) return;
     try {
@@ -55,7 +51,6 @@ export const DriverArea: React.FC<DriverAreaProps> = ({ onOpenAuth }) => {
 
       setIncomingRide(matched ?? null);
 
-      // Restore or keep activeTrip up to date
       setActiveTrip((prev) => {
         if (prev && (prev.status === 'ACCEPTED' || prev.status === 'IN_PROGRESS')) {
           return inProgress ?? prev;
@@ -83,7 +78,7 @@ export const DriverArea: React.FC<DriverAreaProps> = ({ onOpenAuth }) => {
 
   useEffect(() => {
     if (isAuthenticated) {
-      pollDriverRides(); // immediate first fetch
+      pollDriverRides();
       startPolling();
     } else {
       stopPolling();
@@ -94,7 +89,6 @@ export const DriverArea: React.FC<DriverAreaProps> = ({ onOpenAuth }) => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isAuthenticated]);
 
-  // Stop polling when on history or feedbacks tab (less critical)
   useEffect(() => {
     if (activeTab === 'history' || activeTab === 'feedbacks') {
       stopPolling();
@@ -104,7 +98,6 @@ export const DriverArea: React.FC<DriverAreaProps> = ({ onOpenAuth }) => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeTab, isAuthenticated]);
 
-  // Cleanup on unmount
   useEffect(() => stopPolling, []);
 
   const handleRideAccepted = (acceptedRide: Ride) => {
@@ -130,12 +123,12 @@ export const DriverArea: React.FC<DriverAreaProps> = ({ onOpenAuth }) => {
           {/* Polling / Error status banner */}
           {isPollError && isAuthenticated ? (
             <div className="alert alert-error" style={{ margin: '0.5rem 0' }}>
-              ⚠️ Could not reach server to check for incoming dispatches. Retrying...
+              Could not reach server to check for incoming dispatches. Retrying…
             </div>
           ) : isPolling && isAuthenticated && !incomingRide && !activeTrip ? (
-            <div className="polling-indicator text-xs text-muted" style={{ margin: '0.5rem 0' }}>
-              <span className="pulse-circle pulse-green"></span>
-              Listening for incoming ride dispatches...
+            <div className="polling-indicator text-xs text-muted" style={{ margin: '0.5rem 0', display: 'flex', alignItems: 'center', gap: '6px' }}>
+              <span className="status-dot"></span>
+              <span>Listening for incoming ride dispatches…</span>
             </div>
           ) : null}
 
@@ -161,11 +154,10 @@ export const DriverArea: React.FC<DriverAreaProps> = ({ onOpenAuth }) => {
         <div className="driver-single-view">
           {!isAuthenticated ? (
             <div className="card text-center empty-pad">
-              <span className="empty-icon">🔒</span>
-              <h3>Sign In Required</h3>
-              <p className="text-muted">Please sign in to manage your trips.</p>
+              <h3>Sign in required</h3>
+              <p className="text-muted text-sm mt-3">Please sign in as a driver to manage your trips.</p>
               <button className="btn btn-primary mt-3" onClick={onOpenAuth}>
-                Sign In as Driver
+                Sign in as driver
               </button>
             </div>
           ) : activeTrip ? (
@@ -182,11 +174,13 @@ export const DriverArea: React.FC<DriverAreaProps> = ({ onOpenAuth }) => {
             />
           ) : (
             <div className="card text-center empty-pad">
-              <span className="empty-icon">🚗</span>
-              <h3>No Active Trip</h3>
-              <p className="text-muted">
+              <div className="empty-icon">
+                <CarIcon size={20} />
+              </div>
+              <h3>No active trip</h3>
+              <p className="text-muted text-sm">
                 {isPollError
-                  ? 'Unable to connect to server. Please check your connection.'
+                  ? 'Unable to connect to server. Please check your network connection.'
                   : 'You are currently waiting for incoming dispatches.'}
               </p>
             </div>
