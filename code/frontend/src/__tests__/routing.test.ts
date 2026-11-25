@@ -8,6 +8,7 @@ import {
   createDebouncedRouteFetcher,
   getRoutingApiUrl,
   getRoutingTimeoutMs,
+  sampleRoutePosition,
 } from '../utils/routing.ts';
 
 describe('Routing Service (OSRM & Fallback)', () => {
@@ -174,5 +175,35 @@ describe('Routing Service (OSRM & Fallback)', () => {
         });
       }, 10);
     });
+  });
+
+  it('sampleRoutePosition should traverse along road network coordinates with correct bearing', () => {
+    const route: [number, number][] = [
+      [77.0, 28.0],
+      [77.0, 28.5],
+      [77.5, 28.5],
+    ];
+
+    // At fraction 0 -> start point
+    const atStart = sampleRoutePosition(route, 0);
+    assert.strictEqual(atStart.coords[0], 77.0);
+    assert.strictEqual(atStart.coords[1], 28.0);
+    assert.strictEqual(Math.round(atStart.bearing), 0); // Heading north
+
+    // At fraction 1 -> end point
+    const atEnd = sampleRoutePosition(route, 1);
+    assert.strictEqual(atEnd.coords[0], 77.5);
+    assert.strictEqual(atEnd.coords[1], 28.5);
+
+    // At fraction 0.5 -> intermediate junction
+    const atMid = sampleRoutePosition(route, 0.5);
+    assert.ok(Math.abs(atMid.coords[0] - 77.0) < 0.05);
+    assert.ok(Math.abs(atMid.coords[1] - 28.5) < 0.05);
+
+    // Fallback when route is empty
+    const fallback = sampleRoutePosition([], 0.5, [77.0, 28.0], [77.0, 29.0]);
+    assert.strictEqual(fallback.coords[0], 77.0);
+    assert.strictEqual(fallback.coords[1], 28.5);
+    assert.strictEqual(Math.round(fallback.bearing), 0);
   });
 });

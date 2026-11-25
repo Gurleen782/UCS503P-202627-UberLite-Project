@@ -376,30 +376,36 @@ export class MatchingService {
     }
 
     const pickupCoords = { lat: ride.pickupLat, lng: ride.pickupLng };
-    let candidates = await this.findAvailableDrivers(pickupCoords, {
+    const effectiveVehicleType = options.vehicleType ?? ride.vehicleType ?? undefined;
+    const searchOptions: Partial<MatchingOptions> = {
       ...options,
-      limit: Math.max(options.limit ?? 10, 10),
+      vehicleType: effectiveVehicleType,
+    };
+
+    let candidates = await this.findAvailableDrivers(pickupCoords, {
+      ...searchOptions,
+      limit: Math.max(searchOptions.limit ?? 10, 10),
     });
 
     // If no candidate is within initial radius, progressively expand radius up to 100km
     // (critical for demos, wide suburban dispatches, and inter-city routes like Patiala to Ambala)
     if (candidates.length === 0) {
-      const expandedRadius = Math.max(options.maxRadiusKm ?? 10.0, 100.0);
+      const expandedRadius = Math.max(searchOptions.maxRadiusKm ?? 10.0, 100.0);
       candidates = await this.findAvailableDrivers(pickupCoords, {
-        ...options,
+        ...searchOptions,
         maxRadiusKm: expandedRadius,
-        limit: Math.max(options.limit ?? 10, 10),
+        limit: Math.max(searchOptions.limit ?? 10, 10),
       });
     }
 
     // If still no candidate and a specific vehicleType was requested, fall back to any available online driver
-    if (candidates.length === 0 && options.vehicleType) {
-      const expandedRadius = Math.max(options.maxRadiusKm ?? 10.0, 100.0);
+    if (candidates.length === 0 && searchOptions.vehicleType) {
+      const expandedRadius = Math.max(searchOptions.maxRadiusKm ?? 10.0, 100.0);
       candidates = await this.findAvailableDrivers(pickupCoords, {
-        ...options,
+        ...searchOptions,
         vehicleType: undefined,
         maxRadiusKm: expandedRadius,
-        limit: Math.max(options.limit ?? 10, 10),
+        limit: Math.max(searchOptions.limit ?? 10, 10),
       });
     }
 

@@ -4,38 +4,52 @@
   --font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 
-  /* Bright, warm, human-centered neutral ramp (Apple / Claude / Stripe aesthetic) */
-  --bg-base: #f8f9fa;
-  --bg-surface: #ffffff;
-  --bg-surface-elevated: #f1f3f5;
-  --bg-surface-hover: #e9ecef;
-  --bg-surface-active: #e2e6ea;
+  /* Botanical Palette: #15370D (Forest), #728E6D (Sage), #E5CD82 (Gold), #FFF2B4 (Cream) */
+  --palette-forest: #15370D;
+  --palette-sage: #728E6D;
+  --palette-gold: #E5CD82;
+  --palette-cream: #FFF2B4;
 
-  /* Quiet hairline borders (6-12% opacity) */
-  --border-subtle: rgba(0, 0, 0, 0.07);
-  --border-muted: rgba(0, 0, 0, 0.12);
-  --border-strong: rgba(0, 0, 0, 0.22);
+  /* Warm, organic neutral background ramp */
+  --bg-base: #faf8f2;
+  --bg-surface: #ffffff;
+  --bg-surface-elevated: #f4f0e4;
+  --bg-surface-hover: #ece7d6;
+  --bg-surface-active: #e2dcbe;
+
+  /* Quiet hairline borders tinted with forest green */
+  --border-subtle: rgba(21, 55, 13, 0.08);
+  --border-muted: rgba(21, 55, 13, 0.16);
+  --border-strong: rgba(21, 55, 13, 0.28);
 
   /* High-contrast typographic roles */
-  --text-primary: #111827;
-  --text-secondary: #4b5563;
-  --text-muted: #6b7280;
+  --text-primary: #15370D;
+  --text-secondary: #3b5037;
+  --text-muted: #647761;
 
-  /* Restrained accent (Stripe / Apple titanium & emerald) */
-  --accent: #111827;
-  --accent-hover: #1f2937;
-  --accent-surface: rgba(16, 185, 129, 0.08);
-  --accent-border: rgba(16, 185, 129, 0.25);
-  --accent-text: #059669;
+  /* Primary accent: Forest green with sage and gold accents */
+  --accent: #15370D;
+  --accent-hover: #10290a;
+  --accent-surface: rgba(114, 142, 109, 0.14);
+  --accent-border: rgba(114, 142, 109, 0.35);
+  --accent-text: #24521e;
+
+  /* Palette features */
+  --color-sage: #728E6D;
+  --color-sage-surface: rgba(114, 142, 109, 0.16);
+  --color-gold: #E5CD82;
+  --color-gold-deep: #8f6f1c;
+  --color-cream: #FFF2B4;
+  --color-cream-surface: rgba(255, 242, 180, 0.45);
 
   /* Precision semantics */
-  --semantic-amber: #b45309;
-  --semantic-amber-surface: rgba(217, 119, 6, 0.08);
-  --semantic-amber-border: rgba(217, 119, 6, 0.25);
+  --semantic-amber: #94711d;
+  --semantic-amber-surface: rgba(229, 205, 130, 0.22);
+  --semantic-amber-border: rgba(229, 205, 130, 0.55);
 
-  --semantic-red: #b91c1c;
-  --semantic-red-surface: rgba(220, 38, 38, 0.08);
-  --semantic-red-border: rgba(220, 38, 38, 0.25);
+  --semantic-red: #a82929;
+  --semantic-red-surface: rgba(168, 41, 41, 0.08);
+  --semantic-red-border: rgba(168, 41, 41, 0.25);
 
   /* Mathematical nested corner radii */
   --radius-panel: 16px;
@@ -44,10 +58,10 @@
   --radius-badge: 4px;
   --radius-full: 9999px;
 
-  /* Soft, diffused neutral shadows */
-  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.04);
-  --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03);
-  --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.07), 0 4px 6px -2px rgba(0, 0, 0, 0.04);
+  /* Soft, diffused warm shadows */
+  --shadow-sm: 0 1px 2px rgba(21, 55, 13, 0.05);
+  --shadow-md: 0 4px 6px -1px rgba(21, 55, 13, 0.07), 0 2px 4px -1px rgba(21, 55, 13, 0.04);
+  --shadow-lg: 0 10px 15px -3px rgba(21, 55, 13, 0.09), 0 4px 6px -2px rgba(21, 55, 13, 0.05);
 }
 
 * {

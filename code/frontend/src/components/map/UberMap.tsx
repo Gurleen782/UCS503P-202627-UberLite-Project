@@ -102,7 +102,7 @@ export const UberMap: React.FC<UberMapProps> = ({
         'line-cap': 'round',
       },
       paint: {
-        'line-color': theme === 'dark' ? '#0f172a' : '#ffffff',
+        'line-color': theme === 'dark' ? '#15370D' : '#FFF2B4',
         'line-width': 6.5,
         'line-opacity': 0.85,
       },
@@ -118,7 +118,7 @@ export const UberMap: React.FC<UberMapProps> = ({
         'line-cap': 'round',
       },
       paint: {
-        'line-color': theme === 'dark' ? '#38bdf8' : '#111827',
+        'line-color': theme === 'dark' ? '#E5CD82' : '#15370D',
         'line-width': 3.5,
       },
     });
@@ -213,10 +213,20 @@ export const UberMap: React.FC<UberMapProps> = ({
     mapRef.current = map;
 
     return () => {
-      if (pickupMarkerRef.current) pickupMarkerRef.current.remove();
-      if (dropoffMarkerRef.current) dropoffMarkerRef.current.remove();
-      if (driverMarkerRef.current) driverMarkerRef.current.remove();
+      if (pickupMarkerRef.current) {
+        pickupMarkerRef.current.remove();
+        pickupMarkerRef.current = null;
+      }
+      if (dropoffMarkerRef.current) {
+        dropoffMarkerRef.current.remove();
+        dropoffMarkerRef.current = null;
+      }
+      if (driverMarkerRef.current) {
+        driverMarkerRef.current.remove();
+        driverMarkerRef.current = null;
+      }
       radarMarkersRef.current.forEach((m) => m.remove());
+      radarMarkersRef.current = [];
       map.remove();
       mapRef.current = null;
     };
@@ -334,7 +344,10 @@ export const UberMap: React.FC<UberMapProps> = ({
       return;
     }
 
-    if (!pickupMarkerRef.current) {
+    if (!pickupMarkerRef.current || (pickupMarkerRef.current as any)._map !== map) {
+      if (pickupMarkerRef.current) {
+        pickupMarkerRef.current.remove();
+      }
       const el = createMapPinElement('pickup');
       const marker = new maplibregl.Marker({
         element: el,
@@ -355,7 +368,7 @@ export const UberMap: React.FC<UberMapProps> = ({
       pickupMarkerRef.current.setLngLat(pickupCoords);
       pickupMarkerRef.current.setDraggable(interactivePins);
     }
-  }, [pickupCoords, interactivePins, onPickupChange]);
+  }, [mapLoaded, pickupCoords, interactivePins, onPickupChange]);
 
   // Update dropoff marker
   useEffect(() => {
@@ -370,7 +383,10 @@ export const UberMap: React.FC<UberMapProps> = ({
       return;
     }
 
-    if (!dropoffMarkerRef.current) {
+    if (!dropoffMarkerRef.current || (dropoffMarkerRef.current as any)._map !== map) {
+      if (dropoffMarkerRef.current) {
+        dropoffMarkerRef.current.remove();
+      }
       const el = createMapPinElement('dropoff');
       const marker = new maplibregl.Marker({
         element: el,
@@ -391,7 +407,7 @@ export const UberMap: React.FC<UberMapProps> = ({
       dropoffMarkerRef.current.setLngLat(dropoffCoords);
       dropoffMarkerRef.current.setDraggable(interactivePins);
     }
-  }, [dropoffCoords, interactivePins, onDropoffChange]);
+  }, [mapLoaded, dropoffCoords, interactivePins, onDropoffChange]);
 
   // Update driver marker
   useEffect(() => {
@@ -406,7 +422,10 @@ export const UberMap: React.FC<UberMapProps> = ({
       return;
     }
 
-    if (!driverMarkerRef.current) {
+    if (!driverMarkerRef.current || (driverMarkerRef.current as any)._map !== map) {
+      if (driverMarkerRef.current) {
+        driverMarkerRef.current.remove();
+      }
       const el = createMapPinElement('driver');
       const marker = new maplibregl.Marker({
         element: el,
@@ -438,7 +457,7 @@ export const UberMap: React.FC<UberMapProps> = ({
         disc.style.transform = `rotate(${driverBearing}deg)`;
       }
     }
-  }, [driverCoords, driverBearing, draggableDriverPin, onDriverCoordsChange]);
+  }, [mapLoaded, driverCoords, driverBearing, draggableDriverPin, onDriverCoordsChange]);
 
   // Click on map to reposition driver marker when draggableDriverPin is enabled
   useEffect(() => {
@@ -488,7 +507,7 @@ export const UberMap: React.FC<UberMapProps> = ({
 
       radarMarkersRef.current.push(marker);
     });
-  }, [nearbySupply]);
+  }, [mapLoaded, nearbySupply]);
 
   return (
     <div className={`uber-map-container ${className}`} ref={containerRef}>

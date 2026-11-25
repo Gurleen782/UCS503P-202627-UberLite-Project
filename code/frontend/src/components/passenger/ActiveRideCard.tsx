@@ -190,7 +190,10 @@ export const ActiveRideCard: React.FC<ActiveRideCardProps> = ({
     setIsMatching(true);
     setMessage(null);
     try {
-      const res = await apiClient.matchRide(ride.id, { maxRadiusKm: 100 });
+      const res = await apiClient.matchRide(ride.id, {
+        maxRadiusKm: 100,
+        vehicleType: ride.vehicleType,
+      });
       if (res.data) {
         setMessage({ text: 'Driver assigned. Updating ride details.', type: 'success' });
         const updated = (res.data as any)?.ride ?? res.data;

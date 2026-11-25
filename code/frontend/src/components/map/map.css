@@ -68,12 +68,12 @@
   border-radius: 50%;
 }
 
-/* Pickup Marker: Emerald */
+/* Pickup Marker: Sage Green (#728E6D) */
 .pickup-bubble {
-  border: 2px solid #059669;
+  border: 2px solid #728E6D;
 }
 .pickup-core {
-  background: #059669;
+  background: #728E6D;
 }
 
 /* Pulse indicator for pickup */
@@ -86,7 +86,7 @@
   margin-top: -16px;
   margin-left: -16px;
   border-radius: 50%;
-  background: rgba(5, 150, 105, 0.25);
+  background: rgba(114, 142, 109, 0.35);
   animation: map-pulse 2s cubic-bezier(0.24, 0, 0.38, 1) infinite;
   pointer-events: none;
   z-index: -1;
@@ -103,12 +103,12 @@
   }
 }
 
-/* Dropoff Marker: Obsidian */
+/* Dropoff Marker: Forest Green (#15370D) */
 .dropoff-bubble {
-  border: 2px solid #111827;
+  border: 2px solid #15370D;
 }
 .dropoff-core {
-  background: #111827;
+  background: #15370D;
   border-radius: 2px; /* Distinct destination square */
 }
 
@@ -121,13 +121,13 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #111827;
-  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.22), 0 0 0 1.5px rgba(0, 0, 0, 0.08);
+  color: #15370D;
+  box-shadow: 0 3px 10px rgba(21, 55, 13, 0.2), 0 0 0 1.5px rgba(21, 55, 13, 0.08);
   transform-origin: center center;
   transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-/* Fallback Warning Badge */
+/* Fallback Warning Badge: Warm Cream / Gold */
 .uber-map-fallback-banner {
   position: absolute;
   top: 12px;
@@ -136,14 +136,14 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  background: #fffbeb;
-  border: 1px solid #fde68a;
-  color: #92400e;
+  background: #FFF2B4;
+  border: 1px solid #E5CD82;
+  color: #15370D;
   font-size: 11px;
   font-weight: 500;
   padding: 5px 10px;
   border-radius: 20px;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+  box-shadow: 0 2px 4px rgba(21, 55, 13, 0.08);
 }
 
 .uber-map-fallback-banner svg {
@@ -180,22 +180,22 @@
 }
 
 .uber-map-mode-btn.active.pickup {
-  background: #ecfdf5;
-  color: #065f46;
+  background: rgba(114, 142, 109, 0.18);
+  color: #15370D;
   font-weight: 600;
 }
 
 .uber-map-mode-btn.active.dropoff {
-  background: #f3f4f6;
-  color: #111827;
+  background: rgba(21, 55, 13, 0.12);
+  color: #15370D;
   font-weight: 600;
 }
 
 /* Custom MapLibre control overrides */
 .maplibregl-ctrl-group {
   border-radius: 8px !important;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08) !important;
-  border: 1px solid #e5e7eb !important;
+  box-shadow: 0 2px 6px rgba(21, 55, 13, 0.08) !important;
+  border: 1px solid rgba(21, 55, 13, 0.12) !important;
   overflow: hidden;
 }
 
@@ -226,9 +226,9 @@
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background-color: #0284c7;
+  background-color: #728E6D;
   border: 1.5px solid #ffffff;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+  box-shadow: 0 1px 3px rgba(21, 55, 13, 0.2);
   z-index: 2;
 }
 
@@ -239,7 +239,7 @@
   width: 100%;
   height: 100%;
   border-radius: 50%;
-  background-color: rgba(2, 132, 199, 0.25);
+  background-color: rgba(114, 142, 109, 0.35);
   animation: radar-pulse 2.5s cubic-bezier(0.24, 0, 0.38, 1) infinite;
   z-index: 1;
 }

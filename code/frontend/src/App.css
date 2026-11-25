@@ -54,18 +54,18 @@
 }
 
 .brand-accent {
-  color: var(--accent-text);
-  font-weight: 500;
+  color: var(--color-sage, #728E6D);
+  font-weight: 600;
 }
 
 .brand-tag {
   font-size: 0.6875rem;
-  font-weight: 500;
-  color: var(--text-muted);
-  background-color: var(--bg-surface-elevated);
-  padding: 2px 6px;
+  font-weight: 600;
+  color: var(--palette-forest, #15370D);
+  background-color: var(--color-cream, #FFF2B4);
+  padding: 2px 7px;
   border-radius: var(--radius-badge);
-  border: 1px solid var(--border-subtle);
+  border: 1px solid var(--palette-gold, #E5CD82);
   letter-spacing: 0.02em;
 }
 
@@ -368,7 +368,7 @@
 }
 
 .btn-success:hover:not(:disabled) {
-  background-color: #047857;
+  background-color: var(--palette-forest, #15370D);
 }
 
 .btn-sm {
@@ -462,9 +462,9 @@
 }
 
 .alert-info {
-  background-color: rgba(59, 130, 246, 0.08);
-  border-color: rgba(59, 130, 246, 0.2);
-  color: #1d4ed8;
+  background-color: var(--color-cream-surface, rgba(255, 242, 180, 0.45));
+  border-color: var(--palette-gold, #E5CD82);
+  color: var(--palette-forest, #15370D);
 }
 
 /* ─── Passenger Area Layout & Stats ─────────────────────────────────────── */
@@ -684,13 +684,13 @@
 }
 
 .vehicle-card.selected {
-  background-color: #ffffff;
-  border-color: var(--accent-text);
-  box-shadow: 0 0 0 1px var(--accent-text), var(--shadow-sm);
+  background-color: var(--color-cream-surface, rgba(255, 242, 180, 0.25));
+  border-color: var(--color-sage, #728E6D);
+  box-shadow: 0 0 0 1.5px var(--color-sage, #728E6D), var(--shadow-sm);
 }
 
 .vehicle-card.selected .vehicle-icon {
-  color: var(--accent-text);
+  color: var(--palette-forest, #15370D);
 }
 
 .vehicle-icon {

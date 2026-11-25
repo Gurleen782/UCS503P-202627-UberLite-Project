@@ -1,4 +1,4 @@
-import { RideStatus } from '@prisma/client';
+import { RideStatus, VehicleType } from '@prisma/client';
 import { prisma } from '../lib/prisma';
 import { AppError } from '../middleware/errorHandler';
 import { calculateDistance, estimateTravelTimeMinutes } from '../utils/location';
@@ -174,6 +174,7 @@ export class RideService {
           dropoffLng: input.dropoffLng ?? 0.0,
           distanceKm: input.distanceKm ?? null,
           durationMin: input.durationMin ?? null,
+          vehicleType: input.vehicleType ?? VehicleType.STANDARD,
           status: RideStatus.REQUESTED,
         },
         include: {

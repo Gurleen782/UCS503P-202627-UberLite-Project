@@ -40,21 +40,21 @@ export const MapPin: React.FC<MapPinProps> = ({ type, label }) => {
           style={{ display: 'block' }}
         >
           {/* Tires */}
-          <rect x="4.5" y="4" width="2" height="4" rx="1" fill="#1e293b" />
-          <rect x="17.5" y="4" width="2" height="4" rx="1" fill="#1e293b" />
-          <rect x="4.5" y="16" width="2" height="4" rx="1" fill="#1e293b" />
-          <rect x="17.5" y="16" width="2" height="4" rx="1" fill="#1e293b" />
+          <rect x="4.5" y="4" width="2" height="4" rx="1" fill="#0d2108" />
+          <rect x="17.5" y="4" width="2" height="4" rx="1" fill="#0d2108" />
+          <rect x="4.5" y="16" width="2" height="4" rx="1" fill="#0d2108" />
+          <rect x="17.5" y="16" width="2" height="4" rx="1" fill="#0d2108" />
           {/* Vehicle Body */}
-          <rect x="6" y="2" width="12" height="20" rx="4" fill="#0f172a" />
+          <rect x="6" y="2" width="12" height="20" rx="4" fill="#15370D" />
           {/* Front Windshield */}
-          <path d="M7.5 7C7.5 5.89543 8.39543 5 9.5 5H14.5C15.6046 5 16.5 5.89543 16.5 7V9.5H7.5V7Z" fill="#38bdf8" />
+          <path d="M7.5 7C7.5 5.89543 8.39543 5 9.5 5H14.5C15.6046 5 16.5 5.89543 16.5 7V9.5H7.5V7Z" fill="#E5CD82" />
           {/* Roof */}
-          <rect x="8" y="9.5" width="8" height="5" fill="#1e293b" />
+          <rect x="8" y="9.5" width="8" height="5" fill="#204d16" />
           {/* Rear Window */}
-          <path d="M7.5 15.5H16.5V17C16.5 17.8284 15.8284 18.5 15 18.5H9C8.17157 18.5 7.5 17.8284 7.5 17V15.5Z" fill="#475569" />
+          <path d="M7.5 15.5H16.5V17C16.5 17.8284 15.8284 18.5 15 18.5H9C8.17157 18.5 7.5 17.8284 7.5 17V15.5Z" fill="#728E6D" />
           {/* Headlights */}
-          <circle cx="8" cy="2.8" r="0.8" fill="#fef08a" />
-          <circle cx="16" cy="2.8" r="0.8" fill="#fef08a" />
+          <circle cx="8" cy="2.8" r="0.8" fill="#FFF2B4" />
+          <circle cx="16" cy="2.8" r="0.8" fill="#FFF2B4" />
         </svg>
       </div>
     </div>
@@ -85,16 +85,16 @@ export function createMapPinElement(type: 'pickup' | 'dropoff' | 'driver'): HTML
     wrapper.innerHTML = `
       <div class="uber-map-driver-disc">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" style="display:block;">
-          <rect x="4.5" y="4" width="2" height="4" rx="1" fill="#1e293b" />
-          <rect x="17.5" y="4" width="2" height="4" rx="1" fill="#1e293b" />
-          <rect x="4.5" y="16" width="2" height="4" rx="1" fill="#1e293b" />
-          <rect x="17.5" y="16" width="2" height="4" rx="1" fill="#1e293b" />
-          <rect x="6" y="2" width="12" height="20" rx="4" fill="#0f172a" />
-          <path d="M7.5 7C7.5 5.89543 8.39543 5 9.5 5H14.5C15.6046 5 16.5 5.89543 16.5 7V9.5H7.5V7Z" fill="#38bdf8" />
-          <rect x="8" y="9.5" width="8" height="5" fill="#1e293b" />
-          <path d="M7.5 15.5H16.5V17C16.5 17.8284 15.8284 18.5 15 18.5H9C8.17157 18.5 7.5 17.8284 7.5 17V15.5Z" fill="#475569" />
-          <circle cx="8" cy="2.8" r="0.8" fill="#fef08a" />
-          <circle cx="16" cy="2.8" r="0.8" fill="#fef08a" />
+          <rect x="4.5" y="4" width="2" height="4" rx="1" fill="#0d2108" />
+          <rect x="17.5" y="4" width="2" height="4" rx="1" fill="#0d2108" />
+          <rect x="4.5" y="16" width="2" height="4" rx="1" fill="#0d2108" />
+          <rect x="17.5" y="16" width="2" height="4" rx="1" fill="#0d2108" />
+          <rect x="6" y="2" width="12" height="20" rx="4" fill="#15370D" />
+          <path d="M7.5 7C7.5 5.89543 8.39543 5 9.5 5H14.5C15.6046 5 16.5 5.89543 16.5 7V9.5H7.5V7Z" fill="#E5CD82" />
+          <rect x="8" y="9.5" width="8" height="5" fill="#204d16" />
+          <path d="M7.5 15.5H16.5V17C16.5 17.8284 15.8284 18.5 15 18.5H9C8.17157 18.5 7.5 17.8284 7.5 17V15.5Z" fill="#728E6D" />
+          <circle cx="8" cy="2.8" r="0.8" fill="#FFF2B4" />
+          <circle cx="16" cy="2.8" r="0.8" fill="#FFF2B4" />
         </svg>
       </div>
     `;

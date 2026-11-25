@@ -3,8 +3,7 @@ import { apiClient } from '../../api/client';
 import type { Ride } from '../../types';
 import { PhoneIcon } from '../common/Icons';
 import { UberMap } from '../map/UberMap';
-import { DriverCockpitHUD } from './DriverCockpitHUD.tsx';
-import { fetchRouteGeometry } from '../../utils/routing.ts';
+import { fetchRouteGeometry, sampleRoutePosition } from '../../utils/routing.ts';
 import { calculateBearing } from '../../utils/telemetryStore.ts';
 
 interface ActiveTripCardProps {
@@ -29,12 +28,17 @@ export const ActiveTripCard: React.FC<ActiveTripCardProps> = ({
   const [elapsedSec, setElapsedSec] = useState<number>(0);
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
-  // Driver Simulated Location along route
-  const [driverCoords, setDriverCoords] = useState<[number, number]>([ride.pickupLng, ride.pickupLat]);
+  // Driver Simulated Location along route (use actual driver position if available on dispatch)
+  const getInitialDriverCoords = (): [number, number] => {
+    if (ride.status === 'ACCEPTED' && ride.driver?.currentLng != null && ride.driver?.currentLat != null) {
+      return [ride.driver.currentLng, ride.driver.currentLat];
+    }
+    return [ride.pickupLng, ride.pickupLat];
+  };
+
+  const [driverCoords, setDriverCoords] = useState<[number, number]>(getInitialDriverCoords);
   const [driverBearing, setDriverBearing] = useState<number>(45);
   const [routeCoordinates, setRouteCoordinates] = useState<[number, number][]>([]);
-  const [cockpitMode, setCockpitMode] = useState<boolean>(true);
-  const [cockpitTheme, setCockpitTheme] = useState<'light' | 'dark'>('dark');
 
   useEffect(() => {
     if (ride.status === 'IN_PROGRESS') {
@@ -55,19 +59,36 @@ export const ActiveTripCard: React.FC<ActiveTripCardProps> = ({
     };
   }, [ride.status]);
 
-  // Dynamic Route Fetching for Driver Cockpit
+  // Dynamic Route Fetching for Driver Cockpit:
+  // When ACCEPTED: Driver Location -> Pickup
+  // When IN_PROGRESS: Pickup -> Dropoff
   useEffect(() => {
-    const origin: [number, number] = [ride.pickupLng, ride.pickupLat];
-    const destination: [number, number] = [ride.dropoffLng, ride.dropoffLat];
+    let origin: [number, number];
+    let destination: [number, number];
 
-    fetchRouteGeometry(origin, destination)
-      .then((res) => {
-        setRouteCoordinates(res.coordinates);
-      })
-      .catch(() => {});
-  }, [ride.pickupLat, ride.pickupLng, ride.dropoffLat, ride.dropoffLng]);
+    if (ride.status === 'ACCEPTED') {
+      origin = (ride.driver?.currentLng != null && ride.driver?.currentLat != null)
+        ? [ride.driver.currentLng, ride.driver.currentLat]
+        : [ride.pickupLng, ride.pickupLat];
+      destination = [ride.pickupLng, ride.pickupLat];
+    } else {
+      origin = [ride.pickupLng, ride.pickupLat];
+      destination = [ride.dropoffLng, ride.dropoffLat];
+    }
 
-  // Simulation step progress during trip
+    if (origin[0] !== destination[0] || origin[1] !== destination[1]) {
+      fetchRouteGeometry(origin, destination)
+        .then((res) => {
+          setRouteCoordinates(res.coordinates);
+          if (res.coordinates.length >= 2) {
+            setDriverBearing(calculateBearing(res.coordinates[0], res.coordinates[1]));
+          }
+        })
+        .catch(() => {});
+    }
+  }, [ride.status, ride.pickupLat, ride.pickupLng, ride.dropoffLat, ride.dropoffLng, ride.driver?.currentLat, ride.driver?.currentLng]);
+
+  // Simulation step progress along actual road network during trip
   useEffect(() => {
     if (ride.status !== 'IN_PROGRESS') return;
 
@@ -75,37 +96,31 @@ export const ActiveTripCard: React.FC<ActiveTripCardProps> = ({
     const progressInterval = setInterval(() => {
       step += 1;
       const progressFraction = Math.min(step * 0.05, 0.95);
-      const intermediateLat = parseFloat(
-        (ride.pickupLat + (ride.dropoffLat - ride.pickupLat) * progressFraction).toFixed(5)
-      );
-      const intermediateLng = parseFloat(
-        (ride.pickupLng + (ride.dropoffLng - ride.pickupLng) * progressFraction).toFixed(5)
+      const { coords, bearing } = sampleRoutePosition(
+        routeCoordinates,
+        progressFraction,
+        [ride.pickupLng, ride.pickupLat],
+        [ride.dropoffLng, ride.dropoffLat]
       );
 
-      setDriverCoords((prev) => {
-        const next: [number, number] = [intermediateLng, intermediateLat];
-        setDriverBearing(calculateBearing(prev, next));
-        return next;
-      });
-      apiClient.updateDriverLocation(intermediateLat, intermediateLng).catch(() => {});
+      setDriverCoords(coords);
+      setDriverBearing(bearing);
+      apiClient.updateDriverLocation(coords[1], coords[0]).catch(() => {});
     }, 6000);
 
     return () => clearInterval(progressInterval);
-  }, [ride.status, ride.pickupLat, ride.pickupLng, ride.dropoffLat, ride.dropoffLng]);
+  }, [ride.status, routeCoordinates, ride.pickupLat, ride.pickupLng, ride.dropoffLat, ride.dropoffLng]);
 
   const handleManualAdvance = (fraction: number) => {
-    const intermediateLat = parseFloat(
-      (ride.pickupLat + (ride.dropoffLat - ride.pickupLat) * fraction).toFixed(5)
+    const { coords, bearing } = sampleRoutePosition(
+      routeCoordinates,
+      fraction,
+      [ride.pickupLng, ride.pickupLat],
+      [ride.dropoffLng, ride.dropoffLat]
     );
-    const intermediateLng = parseFloat(
-      (ride.pickupLng + (ride.dropoffLng - ride.pickupLng) * fraction).toFixed(5)
-    );
-    setDriverCoords((prev) => {
-      const next: [number, number] = [intermediateLng, intermediateLat];
-      setDriverBearing(calculateBearing(prev, next));
-      return next;
-    });
-    apiClient.updateDriverLocation(intermediateLat, intermediateLng).catch(() => {});
+    setDriverCoords(coords);
+    setDriverBearing(bearing);
+    apiClient.updateDriverLocation(coords[1], coords[0]).catch(() => {});
   };
 
   const handleStartTrip = async () => {
@@ -114,6 +129,7 @@ export const ActiveTripCard: React.FC<ActiveTripCardProps> = ({
     try {
       const res = await apiClient.startRide(ride.id);
       const updated = (res.data as any)?.ride ?? res.data ?? { ...ride, status: 'IN_PROGRESS' as const };
+      setDriverCoords([ride.pickupLng, ride.pickupLat]);
       onTripUpdated(updated);
       setStatusMessage({ text: 'Trip started. Navigating to destination.', type: 'success' });
     } catch (err: any) {
@@ -191,59 +207,43 @@ export const ActiveTripCard: React.FC<ActiveTripCardProps> = ({
         </div>
       )}
 
-      {/* Mode Switcher & Demo Fast-Forward */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.5rem', flexWrap: 'wrap', gap: '6px' }}>
-        {ride.status === 'IN_PROGRESS' ? (
-          <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-            <span className="text-xs text-muted">Demo Nudge:</span>
-            <button
-              type="button"
-              className="btn btn-xs btn-outline"
-              onClick={() => handleManualAdvance(0.5)}
-              title="Advance vehicle halfway along the route"
-            >
-              50% Route
-            </button>
-            <button
-              type="button"
-              className="btn btn-xs btn-outline"
-              onClick={() => handleManualAdvance(0.95)}
-              title="Advance vehicle to near destination"
-            >
-              Near Dropoff (95%)
-            </button>
-          </div>
-        ) : <div />}
-        <button
-          type="button"
-          className="btn btn-xs btn-outline"
-          onClick={() => setCockpitMode((prev) => !prev)}
-        >
-          {cockpitMode ? 'Switch to 2D Overview' : 'Switch to 3D Cockpit HUD'}
-        </button>
-      </div>
+      {/* Demo Fast-Forward (only when trip is in progress) */}
+      {ride.status === 'IN_PROGRESS' && (
+        <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '0.5rem', flexWrap: 'wrap' }}>
+          <span className="text-xs text-muted">Demo Nudge:</span>
+          <button
+            type="button"
+            className="btn btn-xs btn-outline"
+            onClick={() => handleManualAdvance(0.5)}
+            title="Advance vehicle halfway along the route"
+          >
+            50% Route
+          </button>
+          <button
+            type="button"
+            className="btn btn-xs btn-outline"
+            onClick={() => handleManualAdvance(0.95)}
+            title="Advance vehicle to near destination"
+          >
+            Near Dropoff (95%)
+          </button>
+        </div>
+      )}
 
-      {/* Driver Map View / Cockpit HUD */}
-      {cockpitMode ? (
-        <DriverCockpitHUD
-          ride={ride}
+      {/* Strictly 2D Driver Map View */}
+      <div className="active-trip-map-wrapper" style={{ marginTop: '0.5rem', marginBottom: '0.75rem' }}>
+        <UberMap
+          pitch={0}
+          bearing={0}
+          enable3dBuildings={false}
+          pickupCoords={[ride.pickupLng, ride.pickupLat]}
+          dropoffCoords={[ride.dropoffLng, ride.dropoffLat]}
           driverCoords={driverCoords}
           driverBearing={driverBearing}
           routeCoordinates={routeCoordinates}
-          theme={cockpitTheme}
-          onToggleTheme={() => setCockpitTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
+          interactivePins={false}
         />
-      ) : (
-        <div className="active-trip-map-wrapper" style={{ marginTop: '0.75rem', marginBottom: '0.75rem' }}>
-          <UberMap
-            pickupCoords={[ride.pickupLng, ride.pickupLat]}
-            dropoffCoords={[ride.dropoffLng, ride.dropoffLat]}
-            driverCoords={driverCoords}
-            routeCoordinates={routeCoordinates}
-            interactivePins={false}
-          />
-        </div>
-      )}
+      </div>
 
       {/* Passenger Info Card */}
       {passenger && (

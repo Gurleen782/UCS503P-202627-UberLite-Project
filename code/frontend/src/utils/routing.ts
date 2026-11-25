@@ -1,4 +1,5 @@
 import { calculateRideDistance, estimateTravelTimeMinutes } from './location.ts';
+import { calculateBearing } from './telemetryStore.ts';
 
 export interface RouteResult {
   coordinates: [number, number][]; // [lng, lat] GeoJSON LineString array
@@ -209,4 +210,78 @@ export function createDebouncedRouteFetcher(delayMs = 300) {
       }
     }, delayMs);
   };
+}
+
+/**
+ * Samples a position and bearing along a road polyline at a given progress fraction (0 to 1).
+ * Traverses along the actual road network coordinates rather than a straight line.
+ */
+export function sampleRoutePosition(
+  routeCoordinates: [number, number][],
+  fraction: number,
+  fallbackOrigin?: [number, number],
+  fallbackDestination?: [number, number]
+): { coords: [number, number]; bearing: number } {
+  const clamped = Math.max(0, Math.min(1, fraction));
+
+  if (!routeCoordinates || routeCoordinates.length === 0) {
+    if (fallbackOrigin && fallbackDestination) {
+      const lng = parseFloat((fallbackOrigin[0] + (fallbackDestination[0] - fallbackOrigin[0]) * clamped).toFixed(5));
+      const lat = parseFloat((fallbackOrigin[1] + (fallbackDestination[1] - fallbackOrigin[1]) * clamped).toFixed(5));
+      const bearing = calculateBearing(fallbackOrigin, fallbackDestination);
+      return { coords: [lng, lat], bearing };
+    }
+    return { coords: fallbackOrigin || [0, 0], bearing: 0 };
+  }
+
+  if (routeCoordinates.length === 1) {
+    return { coords: routeCoordinates[0], bearing: 0 };
+  }
+
+  if (clamped <= 0) {
+    const bearing = calculateBearing(routeCoordinates[0], routeCoordinates[1]);
+    return { coords: routeCoordinates[0], bearing };
+  }
+
+  if (clamped >= 1) {
+    const lastIdx = routeCoordinates.length - 1;
+    const bearing = calculateBearing(routeCoordinates[lastIdx - 1], routeCoordinates[lastIdx]);
+    return { coords: routeCoordinates[lastIdx], bearing };
+  }
+
+  // Pre-calculate segment lengths along the road polyline
+  const segmentDistances: number[] = [];
+  let totalDistance = 0;
+  for (let i = 0; i < routeCoordinates.length - 1; i++) {
+    const d = calculateRideDistance(
+      { lat: routeCoordinates[i][1], lng: routeCoordinates[i][0] },
+      { lat: routeCoordinates[i + 1][1], lng: routeCoordinates[i + 1][0] }
+    );
+    segmentDistances.push(d);
+    totalDistance += d;
+  }
+
+  if (totalDistance === 0) {
+    return { coords: routeCoordinates[0], bearing: 0 };
+  }
+
+  const targetDistance = clamped * totalDistance;
+  let accumulated = 0;
+
+  for (let i = 0; i < segmentDistances.length; i++) {
+    const segDist = segmentDistances[i];
+    if (accumulated + segDist >= targetDistance || i === segmentDistances.length - 1) {
+      const segFrac = segDist > 0 ? (targetDistance - accumulated) / segDist : 0;
+      const p0 = routeCoordinates[i];
+      const p1 = routeCoordinates[i + 1];
+      const lng = parseFloat((p0[0] + (p1[0] - p0[0]) * segFrac).toFixed(5));
+      const lat = parseFloat((p0[1] + (p1[1] - p0[1]) * segFrac).toFixed(5));
+      const bearing = calculateBearing(p0, p1);
+      return { coords: [lng, lat], bearing };
+    }
+    accumulated += segDist;
+  }
+
+  const last = routeCoordinates[routeCoordinates.length - 1];
+  return { coords: last, bearing: 0 };
 }
