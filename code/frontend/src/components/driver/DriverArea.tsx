@@ -8,7 +8,7 @@ import { useRouter } from '../../context/RouterContext';
 import { useAuth } from '../../context/AuthContext';
 import { apiClient } from '../../api/client';
 import type { Ride } from '../../types';
-import { CarIcon } from '../common/Icons';
+import { CarIcon, RefreshIcon } from '../common/Icons';
 
 interface DriverAreaProps {
   onOpenAuth: () => void;
@@ -23,6 +23,8 @@ export const DriverArea: React.FC<DriverAreaProps> = ({ onOpenAuth }) => {
   const [activeTrip, setActiveTrip] = useState<Ride | null>(null);
   const [isPollError, setIsPollError] = useState(false);
   const [isPolling, setIsPolling] = useState(false);
+  const [isManualRefreshing, setIsManualRefreshing] = useState(false);
+  const [lastRefreshedAt, setLastRefreshedAt] = useState<Date | null>(null);
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   const pollDriverRides = async () => {
@@ -53,6 +55,19 @@ export const DriverArea: React.FC<DriverAreaProps> = ({ onOpenAuth }) => {
       setActiveTrip(inProgress ?? null);
     } catch {
       setIsPollError(true);
+    }
+  };
+
+  const handleManualRefresh = async () => {
+    if (isManualRefreshing) return;
+    setIsManualRefreshing(true);
+    try {
+      await pollDriverRides();
+      setLastRefreshedAt(new Date());
+    } finally {
+      setTimeout(() => {
+        setIsManualRefreshing(false);
+      }, 500);
     }
   };
 
@@ -110,19 +125,65 @@ export const DriverArea: React.FC<DriverAreaProps> = ({ onOpenAuth }) => {
 
   return (
     <div className="driver-area-container">
+      {isAuthenticated && (
+        <div className="driver-toolbar card">
+          <div className="driver-toolbar-status">
+            <span className="status-dot"></span>
+            <span className="driver-toolbar-label">
+              {activeTrip ? 'On active trip' : incomingRide ? 'Incoming dispatch pending' : 'Waiting for rides'}
+            </span>
+            {lastRefreshedAt && (
+              <span className="text-muted text-xs">
+                • Checked {lastRefreshedAt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}
+              </span>
+            )}
+          </div>
+          <button
+            className="btn btn-outline btn-sm driver-refresh-btn"
+            onClick={handleManualRefresh}
+            disabled={isManualRefreshing}
+            title="Check for new ride requests or updates"
+          >
+            <RefreshIcon size={14} className={isManualRefreshing ? 'spin-icon' : ''} />
+            <span>{isManualRefreshing ? 'Checking…' : 'Refresh rides'}</span>
+          </button>
+        </div>
+      )}
+
       {(activeTab === 'status' || !['active', 'history', 'feedbacks'].includes(activeTab)) && (
         <div className="driver-grid">
           <DriverStatusCard />
 
           {/* Polling / Error status banner */}
           {isPollError && isAuthenticated ? (
-            <div className="alert alert-error" style={{ margin: '0.5rem 0' }}>
-              Could not reach server to check for incoming dispatches. Retrying…
+            <div className="alert alert-error" style={{ margin: '0.5rem 0', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <span>Could not reach server to check for incoming dispatches. Retrying…</span>
+              <button
+                className="btn btn-outline btn-sm"
+                onClick={handleManualRefresh}
+                disabled={isManualRefreshing}
+                style={{ background: 'transparent', borderColor: 'currentColor', marginLeft: '0.75rem' }}
+              >
+                <RefreshIcon size={13} className={isManualRefreshing ? 'spin-icon' : ''} />
+                <span>Retry</span>
+              </button>
             </div>
           ) : isPolling && isAuthenticated && !incomingRide && !activeTrip ? (
-            <div className="polling-indicator text-xs text-muted" style={{ margin: '0.5rem 0', display: 'flex', alignItems: 'center', gap: '6px' }}>
-              <span className="status-dot"></span>
-              <span>Listening for incoming ride dispatches…</span>
+            <div className="polling-indicator text-xs text-muted" style={{ margin: '0.5rem 0', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                <span className="status-dot"></span>
+                <span>Listening for incoming ride dispatches…</span>
+              </div>
+              <button
+                className="btn btn-outline btn-xs"
+                onClick={handleManualRefresh}
+                disabled={isManualRefreshing}
+                style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}
+                title="Check for new rides now"
+              >
+                <RefreshIcon size={12} className={isManualRefreshing ? 'spin-icon' : ''} />
+                <span>{isManualRefreshing ? 'Checking…' : 'Check now'}</span>
+              </button>
             </div>
           ) : null}
 
@@ -177,6 +238,15 @@ export const DriverArea: React.FC<DriverAreaProps> = ({ onOpenAuth }) => {
                   ? 'Unable to connect to server. Please check your network connection.'
                   : 'You are currently waiting for incoming dispatches.'}
               </p>
+              <button
+                className="btn btn-outline btn-sm"
+                onClick={handleManualRefresh}
+                disabled={isManualRefreshing}
+                style={{ margin: '0.75rem auto 0', display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+              >
+                <RefreshIcon size={14} className={isManualRefreshing ? 'spin-icon' : ''} />
+                <span>{isManualRefreshing ? 'Checking…' : 'Check for new rides'}</span>
+              </button>
             </div>
           )}
         </div>
