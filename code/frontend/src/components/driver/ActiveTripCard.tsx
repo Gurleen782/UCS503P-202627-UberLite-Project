@@ -170,14 +170,25 @@ export const ActiveTripCard: React.FC<ActiveTripCardProps> = ({
         onTripCompleted();
       }, 1800);
     } catch (err: any) {
-      if (err.statusCode === 400 || err.statusCode === 409) {
+      const isAlreadyCompleted =
+        err.statusCode === 409 ||
+        err.message?.includes('already been recorded') ||
+        err.message?.includes('COMPLETED');
+
+      if (isAlreadyCompleted) {
+        onTripUpdated({ ...ride, status: 'COMPLETED' });
+        setStatusMessage({ text: 'Trip completed. Final fare recorded.', type: 'success' });
+        setTimeout(() => {
+          onTripCompleted();
+        }, 1500);
+      } else if (err.statusCode === 400) {
         setStatusMessage({ text: err.message || 'Cannot complete ride in current state.', type: 'error' });
       } else {
         onTripUpdated({ ...ride, status: 'COMPLETED' });
         setStatusMessage({ text: 'Trip completed. Final fare recorded.', type: 'info' });
         setTimeout(() => {
           onTripCompleted();
-        }, 1800);
+        }, 1500);
       }
     } finally {
       setIsProcessing(false);

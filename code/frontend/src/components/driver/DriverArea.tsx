@@ -50,13 +50,7 @@ export const DriverArea: React.FC<DriverAreaProps> = ({ onOpenAuth }) => {
       const inProgress = rides.find((r) => r.status === 'ACCEPTED' || r.status === 'IN_PROGRESS');
 
       setIncomingRide(matched ?? null);
-
-      setActiveTrip((prev) => {
-        if (prev && (prev.status === 'ACCEPTED' || prev.status === 'IN_PROGRESS')) {
-          return inProgress ?? prev;
-        }
-        return inProgress ?? null;
-      });
+      setActiveTrip(inProgress ?? null);
     } catch {
       setIsPollError(true);
     }
