@@ -94,8 +94,23 @@ export const ActiveRideCard: React.FC<ActiveRideCardProps> = ({
         id: ride.driver.id,
         name: ride.driver.user?.name || (ride.driver as any)?.name || 'Driver',
       };
+    } else if (prev && prev.id === ride.id) {
+      if (prev.status === 'MATCHED' && ride.status === 'ACCEPTED') {
+        setMessage({ text: 'Driver accepted your trip! En route to pickup.', type: 'success' });
+        setTimeout(() => setMessage(null), 4000);
+      } else if (prev.status === 'ACCEPTED' && ride.status === 'IN_PROGRESS') {
+        setMessage({ text: 'Trip started! En route to destination.', type: 'info' });
+        setTimeout(() => setMessage(null), 4000);
+      }
     }
   }, [ride]);
+
+  // Clear stale waiting banner whenever the ride advances past MATCHED status
+  useEffect(() => {
+    if (ride.status !== 'MATCHED' && ride.status !== 'REQUESTED') {
+      setMessage((prev) => (prev?.text?.includes('Waiting for driver confirmation') ? null : prev));
+    }
+  }, [ride.status]);
 
   // Phase 2 Telemetry & Routing State
   const telemetryStoreRef = useRef(new TelemetryStore());
@@ -270,6 +285,9 @@ export const ActiveRideCard: React.FC<ActiveRideCardProps> = ({
       });
       if (res.data) {
         setMessage({ text: 'Driver assigned. Waiting for driver confirmation.', type: 'success' });
+        setTimeout(() => {
+          setMessage((prev) => (prev?.text?.includes('Waiting for driver confirmation') ? null : prev));
+        }, 5000);
         const updated = (res.data as any)?.ride ?? res.data;
         if (updated?.driver) {
           lastAssignedDriverRef.current = {
@@ -281,6 +299,9 @@ export const ActiveRideCard: React.FC<ActiveRideCardProps> = ({
         onRefresh();
       } else if (res.success) {
         setMessage({ text: 'Driver assigned. Waiting for driver confirmation.', type: 'success' });
+        setTimeout(() => {
+          setMessage((prev) => (prev?.text?.includes('Waiting for driver confirmation') ? null : prev));
+        }, 5000);
         onRefresh();
       } else {
         setMessage({ text: 'Match dispatched. Refreshing status.', type: 'info' });
@@ -342,11 +363,17 @@ export const ActiveRideCard: React.FC<ActiveRideCardProps> = ({
       const res = await apiClient.assignRideDriver(ride.id, driverId);
       if (res.data) {
         setMessage({ text: 'Driver assigned successfully. Waiting for driver confirmation.', type: 'success' });
+        setTimeout(() => {
+          setMessage((prev) => (prev?.text?.includes('Waiting for driver confirmation') ? null : prev));
+        }, 5000);
         const updated = (res.data as any)?.ride ?? res.data;
         onRideUpdated?.(updated);
         onRefresh();
       } else if (res.success) {
         setMessage({ text: 'Driver assigned successfully. Waiting for driver confirmation.', type: 'success' });
+        setTimeout(() => {
+          setMessage((prev) => (prev?.text?.includes('Waiting for driver confirmation') ? null : prev));
+        }, 5000);
         onRefresh();
       }
     } catch (err: any) {
@@ -463,7 +490,7 @@ export const ActiveRideCard: React.FC<ActiveRideCardProps> = ({
         </div>
       </div>
 
-      {message && (
+      {message && !(ride.status !== 'MATCHED' && message.text?.includes('Waiting for driver confirmation')) && (
         <div className={`alert alert-${message.type === 'error' ? 'error' : message.type === 'success' ? 'success' : 'info'}`}>
           {message.text}
         </div>

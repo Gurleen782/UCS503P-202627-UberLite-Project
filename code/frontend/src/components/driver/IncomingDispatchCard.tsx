@@ -52,18 +52,22 @@ export const IncomingDispatchCard: React.FC<IncomingDispatchCardProps> = ({
     }
     setIsProcessing(true);
     setErrorMessage(null);
+
+    // Optimistically update parent immediately to eliminate action lag
+    onAccepted({ ...ride, status: 'ACCEPTED' });
+
     try {
       const res = await apiClient.acceptRide(ride.id);
       const accepted = (res.data as any)?.ride ?? res.data;
-      onAccepted(accepted ?? { ...ride, status: 'ACCEPTED' });
+      if (accepted) {
+        onAccepted(accepted);
+      }
     } catch (err: any) {
       if (err.statusCode === 409 || err.statusCode === 400) {
-        setErrorMessage(err.message || 'Ride is no longer available.');
-        setTimeout(() => onRejected(), 1500);
-      } else if (err.statusCode === 401 || err.statusCode === 403) {
-        setErrorMessage('You are not authorized to accept this ride.');
-      } else {
-        onAccepted({ ...ride, status: 'ACCEPTED' });
+        if (!err.message?.toLowerCase().includes('already')) {
+          setErrorMessage(err.message || 'Ride is no longer available.');
+          setTimeout(() => onRejected(), 1200);
+        }
       }
     } finally {
       setIsProcessing(false);
@@ -77,11 +81,14 @@ export const IncomingDispatchCard: React.FC<IncomingDispatchCardProps> = ({
     }
     setIsProcessing(true);
     setErrorMessage(null);
+
+    // Optimistically notify parent immediately so incoming card disappears without delay
+    onRejected();
+
     try {
       await apiClient.rejectRide(ride.id);
-      onRejected();
-    } catch (err: any) {
-      onRejected();
+    } catch {
+      // Ignore background reject error
     } finally {
       setIsProcessing(false);
     }

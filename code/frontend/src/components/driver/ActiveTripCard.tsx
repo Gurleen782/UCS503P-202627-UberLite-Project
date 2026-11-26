@@ -131,18 +131,24 @@ export const ActiveTripCard: React.FC<ActiveTripCardProps> = ({
   const handleStartTrip = async () => {
     setIsProcessing(true);
     setStatusMessage(null);
+
+    // Optimistically update trip status immediately to eliminate lag
+    setDriverCoords([ride.pickupLng, ride.pickupLat]);
+    onTripUpdated({ ...ride, status: 'IN_PROGRESS' });
+    setStatusMessage({ text: 'Trip started. Navigating to destination.', type: 'success' });
+
     try {
       const res = await apiClient.startRide(ride.id);
-      const updated = (res.data as any)?.ride ?? res.data ?? { ...ride, status: 'IN_PROGRESS' as const };
-      setDriverCoords([ride.pickupLng, ride.pickupLat]);
-      onTripUpdated(updated);
-      setStatusMessage({ text: 'Trip started. Navigating to destination.', type: 'success' });
+      const updated = (res.data as any)?.ride ?? res.data;
+      if (updated) {
+        onTripUpdated(updated);
+      }
     } catch (err: any) {
       if (err.statusCode === 400 || err.statusCode === 409) {
-        setStatusMessage({ text: err.message || 'Cannot start ride in current state.', type: 'error' });
-      } else {
-        onTripUpdated({ ...ride, status: 'IN_PROGRESS' });
-        setStatusMessage({ text: 'Trip started. Navigating to destination.', type: 'info' });
+        if (!err.message?.toLowerCase().includes('already') && !err.message?.includes('IN_PROGRESS')) {
+          setStatusMessage({ text: err.message || 'Cannot start ride in current state.', type: 'error' });
+          onTripUpdated(ride);
+        }
       }
     } finally {
       setIsProcessing(false);

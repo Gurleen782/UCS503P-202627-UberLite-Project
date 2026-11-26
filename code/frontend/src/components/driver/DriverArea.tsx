@@ -26,14 +26,42 @@ export const DriverArea: React.FC<DriverAreaProps> = ({ onOpenAuth }) => {
   const [isManualRefreshing, setIsManualRefreshing] = useState(false);
   const [lastRefreshedAt, setLastRefreshedAt] = useState<Date | null>(null);
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const lastActionTimeRef = useRef<number>(0);
+  const pendingActionRideIdRef = useRef<{ id: string; targetStatus: string } | null>(null);
 
   const pollDriverRides = async () => {
     if (!isAuthenticated) return;
+    const isActionGracePeriod = Date.now() - lastActionTimeRef.current < 4000;
+
     try {
       const activeRes = await apiClient.getDriverActiveRide().catch(() => null);
       if (activeRes?.data?.ride) {
         const active = activeRes.data.ride;
         setIsPollError(false);
+
+        if (isActionGracePeriod && pendingActionRideIdRef.current) {
+          const { id: pendingId, targetStatus } = pendingActionRideIdRef.current;
+          if (active.id === pendingId) {
+            if (targetStatus === 'REJECTED' && active.status === 'MATCHED') {
+              // Ignore stale MATCHED ride from server that driver already declined
+              return;
+            }
+            if (targetStatus === 'ACCEPTED' && active.status === 'MATCHED') {
+              // Driver accepted; don't revert to incoming card while server processes
+              return;
+            }
+            if (targetStatus === 'IN_PROGRESS' && active.status === 'ACCEPTED') {
+              // Driver started trip; don't revert to ACCEPTED while server processes
+              return;
+            }
+            if (targetStatus === 'COMPLETED') {
+              // Trip completed; don't restore old active ride
+              setActiveTrip(null);
+              return;
+            }
+          }
+        }
+
         if (active.status === 'MATCHED') {
           setIncomingRide(active);
           setActiveTrip(null);
@@ -44,9 +72,27 @@ export const DriverArea: React.FC<DriverAreaProps> = ({ onOpenAuth }) => {
         return;
       }
 
+      if (isActionGracePeriod && pendingActionRideIdRef.current?.targetStatus === 'COMPLETED') {
+        setActiveTrip(null);
+        setIncomingRide(null);
+        return;
+      }
+
       const res = await apiClient.getDriverRides();
       const rides: Ride[] = (res.data as any)?.rides ?? (Array.isArray(res.data) ? res.data : []);
       setIsPollError(false);
+
+      if (isActionGracePeriod && pendingActionRideIdRef.current) {
+        const { id: pendingId, targetStatus } = pendingActionRideIdRef.current;
+        if (targetStatus === 'REJECTED') {
+          const nonRejected = rides.filter((r) => r.id !== pendingId);
+          const matched = nonRejected.find((r) => r.status === 'MATCHED');
+          const inProgress = nonRejected.find((r) => r.status === 'ACCEPTED' || r.status === 'IN_PROGRESS');
+          setIncomingRide(matched ?? null);
+          setActiveTrip(inProgress ?? null);
+          return;
+        }
+      }
 
       const matched = rides.find((r) => r.status === 'MATCHED');
       const inProgress = rides.find((r) => r.status === 'ACCEPTED' || r.status === 'IN_PROGRESS');
@@ -110,17 +156,35 @@ export const DriverArea: React.FC<DriverAreaProps> = ({ onOpenAuth }) => {
   useEffect(() => stopPolling, []);
 
   const handleRideAccepted = (acceptedRide: Ride) => {
+    lastActionTimeRef.current = Date.now();
+    pendingActionRideIdRef.current = { id: acceptedRide.id, targetStatus: 'ACCEPTED' };
     setIncomingRide(null);
     setActiveTrip({ ...acceptedRide, status: 'ACCEPTED' });
   };
 
   const handleRideRejected = () => {
+    lastActionTimeRef.current = Date.now();
+    if (incomingRide) {
+      pendingActionRideIdRef.current = { id: incomingRide.id, targetStatus: 'REJECTED' };
+    }
     setIncomingRide(null);
   };
 
+  const handleTripUpdated = (updated: Ride) => {
+    lastActionTimeRef.current = Date.now();
+    pendingActionRideIdRef.current = { id: updated.id, targetStatus: updated.status };
+    setActiveTrip(updated);
+  };
+
   const handleTripCompleted = () => {
+    lastActionTimeRef.current = Date.now();
+    if (activeTrip) {
+      pendingActionRideIdRef.current = { id: activeTrip.id, targetStatus: 'COMPLETED' };
+    }
     setActiveTrip(null);
-    pollDriverRides();
+    setTimeout(() => {
+      pollDriverRides();
+    }, 1500);
   };
 
   return (
@@ -198,7 +262,7 @@ export const DriverArea: React.FC<DriverAreaProps> = ({ onOpenAuth }) => {
           {activeTrip && (
             <ActiveTripCard
               ride={activeTrip}
-              onTripUpdated={(updated) => setActiveTrip(updated)}
+              onTripUpdated={handleTripUpdated}
               onTripCompleted={handleTripCompleted}
             />
           )}
@@ -218,7 +282,7 @@ export const DriverArea: React.FC<DriverAreaProps> = ({ onOpenAuth }) => {
           ) : activeTrip ? (
             <ActiveTripCard
               ride={activeTrip}
-              onTripUpdated={(updated) => setActiveTrip(updated)}
+              onTripUpdated={handleTripUpdated}
               onTripCompleted={handleTripCompleted}
             />
           ) : incomingRide ? (
