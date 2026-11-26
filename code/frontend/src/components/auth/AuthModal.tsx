@@ -69,7 +69,11 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose }) => {
       }
       onClose();
     } catch (err: any) {
-      setErrorMessage(err.message || 'Authentication failed');
+      const msg =
+        (Array.isArray(err.details) && err.details[0]?.message) ||
+        err.message ||
+        'Authentication failed. Please check your credentials.';
+      setErrorMessage(msg);
     } finally {
       setIsLoading(false);
     }

@@ -55,20 +55,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, []);
 
   const login = async (email: string, password: string) => {
-    setIsLoading(true);
-    try {
-      const res = await apiClient.login(email, password);
-      if (res.data) {
-        const driverProfile = res.data.driver || (res.data.user as any)?.driverProfile || null;
-        setUser(res.data.user);
-        setDriver(driverProfile);
-        setToken(res.data.token);
-      }
-    } catch (err) {
-      setIsLoading(false);
-      throw err;
+    const res = await apiClient.login(email, password);
+    if (res.data) {
+      const driverProfile = res.data.driver || (res.data.user as any)?.driverProfile || null;
+      setUser(res.data.user);
+      setDriver(driverProfile);
+      setToken(res.data.token);
     }
-    setIsLoading(false);
   };
 
   const register = async (payload: {
@@ -83,16 +76,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     vehiclePlate?: string;
     vehicleColor?: string;
   }) => {
-    setIsLoading(true);
-    try {
-      await apiClient.register(payload);
-      // Auto-login to obtain session token and driver profile
-      await login(payload.email, payload.password);
-    } catch (err) {
-      setIsLoading(false);
-      throw err;
-    }
-    setIsLoading(false);
+    await apiClient.register(payload);
+    // Auto-login to obtain session token and driver profile
+    await login(payload.email, payload.password);
   };
 
   const logout = () => {
