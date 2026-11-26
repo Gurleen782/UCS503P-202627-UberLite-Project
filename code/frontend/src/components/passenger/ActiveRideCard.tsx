@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useRef } from 'react';
+import React, { useEffect, useState, useRef, useMemo } from 'react';
 import { apiClient } from '../../api/client';
 import type { Ride, RideStatus, RideTrackingInfo } from '../../types';
 import { CheckIcon, CarIcon, RefreshIcon, CloseIcon, StarIcon, PhoneIcon } from '../common/Icons';
@@ -56,6 +56,20 @@ export const ActiveRideCard: React.FC<ActiveRideCardProps> = ({
   const targetDriverCoords: [number, number] | null = driverLoc
     ? [driverLoc.lng, driverLoc.lat]
     : null;
+
+  const pickupCoords = useMemo<[number, number]>(() => [ride.pickupLng, ride.pickupLat], [ride.pickupLng, ride.pickupLat]);
+  const dropoffCoords = useMemo<[number, number]>(() => [ride.dropoffLng, ride.dropoffLat], [ride.dropoffLng, ride.dropoffLat]);
+
+  const activeNearbySupply = useMemo(() => {
+    if (ride.driver || availableDrivers.length === 0) return undefined;
+    return availableDrivers
+      .filter((d: any) => d.currentLat != null && d.currentLng != null)
+      .map((d: any) => ({
+        approxLat: d.currentLat,
+        approxLng: d.currentLng,
+        vehicleType: d.vehicleType,
+      }));
+  }, [ride.driver, availableDrivers]);
 
   // Decoupled Visual Marker Interpolation
   const { currentCoords: interpolatedDriverCoords, bearing: driverBearing } =
@@ -368,23 +382,13 @@ export const ActiveRideCard: React.FC<ActiveRideCardProps> = ({
       {/* Live Vector Dispatch Map */}
       <div className="active-ride-map-wrapper" style={{ marginTop: '0.75rem', marginBottom: '0.75rem' }}>
         <UberMap
-          pickupCoords={[ride.pickupLng, ride.pickupLat]}
-          dropoffCoords={[ride.dropoffLng, ride.dropoffLat]}
+          pickupCoords={pickupCoords}
+          dropoffCoords={dropoffCoords}
           driverCoords={interpolatedDriverCoords}
           driverBearing={driverBearing}
           routeCoordinates={routeCoordinates}
           interactivePins={false}
-          nearbySupply={
-            !ride.driver && availableDrivers.length > 0
-              ? availableDrivers
-                  .filter((d: any) => d.currentLat != null && d.currentLng != null)
-                  .map((d: any) => ({
-                    approxLat: d.currentLat,
-                    approxLng: d.currentLng,
-                    vehicleType: d.vehicleType,
-                  }))
-              : undefined
-          }
+          nearbySupply={activeNearbySupply}
         />
       </div>
 

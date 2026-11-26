@@ -64,6 +64,8 @@ export const UberMap: React.FC<UberMapProps> = ({
 
   const [mapLoaded, setMapLoaded] = useState(false);
   const prevThemeRef = useRef(theme);
+  const lastFittedBoundsKeyRef = useRef<string>('');
+  const userInteractedRef = useRef<boolean>(false);
 
   // Helper to add or update route source and styling
   const setupRouteLayers = useCallback((map: maplibregl.Map) => {
@@ -204,6 +206,20 @@ export const UberMap: React.FC<UberMapProps> = ({
 
     map.addControl(new maplibregl.NavigationControl({ showCompass: true }), 'top-right');
 
+    map.on('dragstart', () => {
+      userInteractedRef.current = true;
+    });
+    map.on('zoomstart', (e: any) => {
+      if (e.originalEvent) {
+        userInteractedRef.current = true;
+      }
+    });
+    map.on('rotatestart', (e: any) => {
+      if (e.originalEvent) {
+        userInteractedRef.current = true;
+      }
+    });
+
     map.on('load', () => {
       map.resize();
       setMapLoaded(true);
@@ -292,13 +308,10 @@ export const UberMap: React.FC<UberMapProps> = ({
     }
   }, [routeCoordinates, mapLoaded]);
 
-  // Auto-fit bounds around pickup and dropoff (or center appropriately)
-  useEffect(() => {
+  // Helper to fit route or waypoints into viewport
+  const fitRouteBounds = useCallback((force = false) => {
     const map = mapRef.current;
-    if (!map || !mapLoaded) return;
-
-    // Do not override camera if in 3D Cockpit perspective mode
-    if (pitch > 20) return;
+    if (!map) return;
 
     if (pickupCoords && dropoffCoords) {
       const bounds = new maplibregl.LngLatBounds();
@@ -314,22 +327,69 @@ export const UberMap: React.FC<UberMapProps> = ({
       map.fitBounds(bounds, {
         padding: { top: 50, bottom: 50, left: 50, right: 50 },
         maxZoom: 15,
-        duration: 750,
+        duration: force ? 500 : 750,
       });
     } else if (pickupCoords) {
+      map.flyTo({
+        center: pickupCoords,
+        zoom: 14,
+        duration: force ? 500 : 750,
+      });
+    } else if (driverCoords) {
+      map.flyTo({
+        center: driverCoords,
+        zoom: 14,
+        duration: force ? 500 : 750,
+      });
+    }
+  }, [pickupCoords, dropoffCoords, driverCoords, routeCoordinates]);
+
+  // Auto-fit bounds around pickup and dropoff (or center appropriately)
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !mapLoaded) return;
+
+    // Do not override camera if in 3D Cockpit perspective mode
+    if (pitch > 20) return;
+
+    const pKey = pickupCoords ? `${pickupCoords[0].toFixed(4)},${pickupCoords[1].toFixed(4)}` : '';
+    const dKey = dropoffCoords ? `${dropoffCoords[0].toFixed(4)},${dropoffCoords[1].toFixed(4)}` : '';
+    const hasRoute = Boolean(routeCoordinates && routeCoordinates.length > 0);
+    const boundsKey = `${pKey}|${dKey}|${hasRoute ? 'route' : 'direct'}`;
+
+    if (pickupCoords && dropoffCoords) {
+      // If bounds already fitted for these waypoints, do not reset camera
+      if (lastFittedBoundsKeyRef.current === boundsKey) return;
+
+      // If user has manually moved/zoomed the map, do not override unless waypoints changed
+      const waypointsChanged = !lastFittedBoundsKeyRef.current.startsWith(`${pKey}|${dKey}|`);
+      if (userInteractedRef.current && !waypointsChanged) return;
+
+      lastFittedBoundsKeyRef.current = boundsKey;
+      userInteractedRef.current = false;
+      fitRouteBounds();
+    } else if (pickupCoords) {
+      if (lastFittedBoundsKeyRef.current === `pickup_${pKey}`) return;
+      lastFittedBoundsKeyRef.current = `pickup_${pKey}`;
+      userInteractedRef.current = false;
       map.flyTo({
         center: pickupCoords,
         zoom: 14,
         duration: 750,
       });
     } else if (driverCoords) {
-      map.flyTo({
-        center: driverCoords,
-        zoom: 14,
-        duration: 750,
-      });
+      const drKey = `${driverCoords[0].toFixed(3)},${driverCoords[1].toFixed(3)}`;
+      if (lastFittedBoundsKeyRef.current === `driver_${drKey}`) return;
+      if (!lastFittedBoundsKeyRef.current) {
+        lastFittedBoundsKeyRef.current = `driver_${drKey}`;
+        map.flyTo({
+          center: driverCoords,
+          zoom: 14,
+          duration: 750,
+        });
+      }
     }
-  }, [mapLoaded, pickupCoords, dropoffCoords, driverCoords, routeCoordinates, pitch]);
+  }, [mapLoaded, pickupCoords, dropoffCoords, driverCoords, routeCoordinates, pitch, fitRouteBounds]);
 
   // Update pickup marker
   useEffect(() => {
@@ -512,6 +572,25 @@ export const UberMap: React.FC<UberMapProps> = ({
   return (
     <div className={`uber-map-container ${className}`} ref={containerRef}>
       <div className="uber-map-canvas" />
+
+      {/* Recenter / Fit Route View Button */}
+      {(pickupCoords || driverCoords) && (
+        <button
+          type="button"
+          className="uber-map-recenter-btn"
+          title="Recenter route view"
+          aria-label="Recenter route view"
+          onClick={() => {
+            userInteractedRef.current = false;
+            fitRouteBounds(true);
+          }}
+        >
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+            <circle cx="12" cy="12" r="3" />
+            <path d="M12 2v3m0 14v3M2 12h3m14 0h3" />
+          </svg>
+        </button>
+      )}
 
       {/* Fallback Warning Banner */}
       {isApproximateFallback && (

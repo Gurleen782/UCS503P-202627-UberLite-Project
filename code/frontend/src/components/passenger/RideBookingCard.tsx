@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { apiClient } from '../../api/client';
 import { useAuth } from '../../context/AuthContext';
 import type { Ride, VehicleType } from '../../types';
@@ -25,6 +25,9 @@ export const RideBookingCard: React.FC<RideBookingCardProps> = ({ onRideCreated,
   const [dropoffAddress, setDropoffAddress] = useState(PRESET_ROUTES[0].dropoffAddress);
   const [dropoffLat, setDropoffLat] = useState<number>(PRESET_ROUTES[0].dropoffLat);
   const [dropoffLng, setDropoffLng] = useState<number>(PRESET_ROUTES[0].dropoffLng);
+
+  const pickupCoords = useMemo<[number, number]>(() => [pickupLng, pickupLat], [pickupLng, pickupLat]);
+  const dropoffCoords = useMemo<[number, number]>(() => [dropoffLng, dropoffLat], [dropoffLng, dropoffLat]);
 
   const [vehicleType, setVehicleType] = useState<VehicleType>('STANDARD');
   const [isLoading, setIsLoading] = useState<boolean>(false);
@@ -326,8 +329,8 @@ export const RideBookingCard: React.FC<RideBookingCardProps> = ({ onRideCreated,
         {/* Interactive Map View */}
         <div className="booking-map-wrapper" style={{ marginBottom: '0.25rem' }}>
           <UberMap
-            pickupCoords={[pickupLng, pickupLat]}
-            dropoffCoords={[dropoffLng, dropoffLat]}
+            pickupCoords={pickupCoords}
+            dropoffCoords={dropoffCoords}
             routeCoordinates={routeCoordinates}
             isApproximateFallback={isApproximateFallback}
             onPickupChange={handlePickupPinChange}
@@ -422,7 +425,7 @@ export const RideBookingCard: React.FC<RideBookingCardProps> = ({ onRideCreated,
               className={`vehicle-card ${vehicleType === 'STANDARD' ? 'selected' : ''}`}
               onClick={() => setVehicleType('STANDARD')}
             >
-              <div className="vehicle-icon"><CarIcon size={18} /></div>
+              <div className="vehicle-icon"><CarIcon size={24} /></div>
               <div className="vehicle-name">Standard</div>
               <div className="vehicle-rate tabular-nums">₹30 base + ₹12/km</div>
               <div className="vehicle-price tabular-nums">₹{Math.round(calculateFareBreakdown(roadDistanceKm, 'STANDARD').totalFare)}</div>
@@ -433,7 +436,7 @@ export const RideBookingCard: React.FC<RideBookingCardProps> = ({ onRideCreated,
               className={`vehicle-card ${vehicleType === 'PREMIUM' ? 'selected' : ''}`}
               onClick={() => setVehicleType('PREMIUM')}
             >
-              <div className="vehicle-icon"><SedanIcon size={18} /></div>
+              <div className="vehicle-icon"><SedanIcon size={24} /></div>
               <div className="vehicle-name">Premium</div>
               <div className="vehicle-rate tabular-nums">₹60 base + ₹20/km</div>
               <div className="vehicle-price tabular-nums">₹{Math.round(calculateFareBreakdown(roadDistanceKm, 'PREMIUM').totalFare)}</div>
@@ -444,7 +447,7 @@ export const RideBookingCard: React.FC<RideBookingCardProps> = ({ onRideCreated,
               className={`vehicle-card ${vehicleType === 'XL' ? 'selected' : ''}`}
               onClick={() => setVehicleType('XL')}
             >
-              <div className="vehicle-icon"><VanIcon size={18} /></div>
+              <div className="vehicle-icon"><VanIcon size={24} /></div>
               <div className="vehicle-name">Uber XL</div>
               <div className="vehicle-rate tabular-nums">₹50 base + ₹16/km</div>
               <div className="vehicle-price tabular-nums">₹{Math.round(calculateFareBreakdown(roadDistanceKm, 'XL').totalFare)}</div>

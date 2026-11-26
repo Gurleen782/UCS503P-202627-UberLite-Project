@@ -13,12 +13,17 @@ export const UserIcon: React.FC<IconProps> = ({ size = 16, className = '', color
   </svg>
 );
 
-export const CarIcon: React.FC<IconProps> = ({ size = 16, className = '', color = 'currentColor' }) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" className={className}>
-    <path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9C2.1 11 2 11.5 2 12v4c0 .6.4 1 1 1h2" />
-    <circle cx="7" cy="17" r="2" />
-    <path d="M9 17h6" />
-    <circle cx="17" cy="17" r="2" />
+export const CarIcon: React.FC<IconProps> = ({ size = 18, className = '', color = 'currentColor' }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" className={className}>
+    <path d="M2.5 14.5c.3-1.8 1.8-3.2 3.6-3.4l2.1-3.6C8.8 6.6 9.8 6 10.9 6h4.6c1 0 1.9.5 2.4 1.4l2.4 3.7c1.7.3 3 1.7 3.2 3.4v1.5H2.5v-1.5z" />
+    <path d="M8.6 7.8 7 11h9.8l-1.8-3.2H8.6z" />
+    <line x1="12" y1="7.8" x2="12" y2="11" />
+    <circle cx="6.5" cy="16.5" r="2.2" />
+    <circle cx="6.5" cy="16.5" r="0.75" fill={color} />
+    <circle cx="17.5" cy="16.5" r="2.2" />
+    <circle cx="17.5" cy="16.5" r="0.75" fill={color} />
+    <path d="M2.5 13h1.5" />
+    <path d="M20 13h1.5" />
   </svg>
 );
 
@@ -104,22 +109,34 @@ export const PhoneIcon: React.FC<IconProps> = ({ size = 16, className = '', colo
   </svg>
 );
 
-export const VanIcon: React.FC<IconProps> = ({ size = 16, className = '', color = 'currentColor' }) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" className={className}>
-    <rect width="16" height="12" x="1" y="5" rx="2" />
-    <path d="M17 9h4l2 3v5h-6V9z" />
-    <circle cx="6" cy="17" r="2" />
-    <circle cx="18" cy="17" r="2" />
+export const VanIcon: React.FC<IconProps> = ({ size = 18, className = '', color = 'currentColor' }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" className={className}>
+    <line x1="7" y1="4.5" x2="17.5" y2="4.5" strokeWidth="1.4" />
+    <line x1="8.5" y1="4.5" x2="8.5" y2="6" strokeWidth="1.2" />
+    <line x1="16" y1="4.5" x2="16" y2="6" strokeWidth="1.2" />
+    <path d="M2 14.5c.2-1.7 1.6-3 3.3-3.2l2.3-4.5C8.1 6.3 8.7 6 9.4 6h8.8c.8 0 1.5.5 1.8 1.2l1.6 3.8c1.3.2 2.2 1.3 2.4 2.6v1.9H2v-1z" />
+    <path d="M8.4 7.2 6.8 11h3.4V7.2H8.4z" />
+    <path d="M11.4 7.2v3.8h4V7.2h-4z" />
+    <path d="M16.6 7.2v3.8h2.8l-1.3-3.8h-1.5z" />
+    <circle cx="6.5" cy="16.8" r="2.3" />
+    <circle cx="6.5" cy="16.8" r="0.75" fill={color} />
+    <circle cx="17.5" cy="16.8" r="2.3" />
+    <circle cx="17.5" cy="16.8" r="0.75" fill={color} />
+    <path d="M2 13h1.8" />
   </svg>
 );
 
-export const SedanIcon: React.FC<IconProps> = ({ size = 16, className = '', color = 'currentColor' }) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" className={className}>
-    <path d="M3 14h18l-1.5-4.5c-.3-.8-1-1.5-1.9-1.5H6.4c-.9 0-1.6.7-1.9 1.5L3 14z" />
-    <path d="M3 14v4a1 1 0 0 0 1 1h1" />
-    <path d="M19 19h1a1 1 0 0 0 1-1v-4" />
-    <circle cx="7.5" cy="17.5" r="2.5" />
-    <circle cx="16.5" cy="17.5" r="2.5" />
+export const SedanIcon: React.FC<IconProps> = ({ size = 18, className = '', color = 'currentColor' }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" className={className}>
+    <path d="M1.5 14.5c.2-1.5 1.4-2.7 2.9-2.9l3.5-3.8C8.7 7 9.8 6.5 11 6.5h3.8c1.1 0 2.2.5 2.8 1.3l2.8 3.8h2.1c1 0 1.8.8 1.8 1.8v1.6H1.5v-.5z" />
+    <path d="M8.2 7.8 6.2 11.2h10.2l-2.2-3.4H8.2z" />
+    <line x1="11.8" y1="7.8" x2="11.8" y2="11.2" />
+    <circle cx="6" cy="16.2" r="2.2" />
+    <circle cx="6" cy="16.2" r="0.75" fill={color} />
+    <circle cx="18" cy="16.2" r="2.2" />
+    <circle cx="18" cy="16.2" r="0.75" fill={color} />
+    <path d="M1.5 13.2h2" />
+    <path d="M20.5 13.2h2" />
   </svg>
 );
 

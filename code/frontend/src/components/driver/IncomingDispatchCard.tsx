@@ -1,7 +1,9 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState, useMemo } from 'react';
 import { apiClient } from '../../api/client';
 import type { Ride } from '../../types';
 import { ClockIcon } from '../common/Icons';
+import { calculateFareBreakdown, type VehicleType } from '../../utils/fare.ts';
+import { calculateRideDistance } from '../../utils/location.ts';
 
 interface IncomingDispatchCardProps {
   ride: Ride;
@@ -88,8 +90,22 @@ export const IncomingDispatchCard: React.FC<IncomingDispatchCardProps> = ({
   const timerColor = countdown <= 10 ? 'var(--semantic-red)' : countdown <= 20 ? 'var(--semantic-amber)' : 'var(--accent-text)';
   const progressPct = (countdown / ACCEPTANCE_TIMEOUT_SEC) * 100;
 
-  const estimatedFare = ride.fare?.totalFare;
-  const distKm = ride.distanceKm;
+  const distKm =
+    ride.distanceKm ??
+    calculateRideDistance(
+      { lat: ride.pickupLat, lng: ride.pickupLng },
+      { lat: ride.dropoffLat, lng: ride.dropoffLng },
+      2
+    );
+
+  const estimatedFare = useMemo(() => {
+    if (ride.fare?.totalFare != null) return ride.fare.totalFare;
+    if (distKm != null && distKm > 0) {
+      const vType = (ride.vehicleType as VehicleType) || (ride.driver?.vehicleType as VehicleType) || 'STANDARD';
+      return calculateFareBreakdown(distKm, vType).totalFare;
+    }
+    return null;
+  }, [ride.fare?.totalFare, distKm, ride.vehicleType, ride.driver?.vehicleType]);
 
   return (
     <div className="card dispatch-card">

@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useRef } from 'react';
+import React, { useEffect, useState, useRef, useMemo } from 'react';
 import { apiClient } from '../../api/client';
 import { useAuth } from '../../context/AuthContext';
 import type { DriverProfile } from '../../types';
@@ -21,6 +21,8 @@ export const DriverStatusCard: React.FC = () => {
   const [isAvailable, setIsAvailable] = useState<boolean>(ctxDriver?.isAvailable ?? true);
   const [currentLat, setCurrentLat] = useState<number>(ctxDriver?.currentLat ?? 28.6315);
   const [currentLng, setCurrentLng] = useState<number>(ctxDriver?.currentLng ?? 77.2167);
+
+  const driverCoords = useMemo<[number, number]>(() => [currentLng, currentLat], [currentLng, currentLat]);
 
   // Location search and autocomplete state
   const [locationQuery, setLocationQuery] = useState<string>('Connaught Place, Central Delhi');
@@ -342,8 +344,8 @@ export const DriverStatusCard: React.FC = () => {
         </div>
         <div style={{ height: '260px', width: '100%', borderRadius: 'var(--radius-control)', overflow: 'hidden', border: '1px solid var(--border-subtle)' }}>
           <UberMap
-            center={[currentLng, currentLat]}
-            driverCoords={[currentLng, currentLat]}
+            center={driverCoords}
+            driverCoords={driverCoords}
             zoom={13}
             draggableDriverPin={true}
             onDriverCoordsChange={([lng, lat]) => handleMapPinChange(lat, lng)}

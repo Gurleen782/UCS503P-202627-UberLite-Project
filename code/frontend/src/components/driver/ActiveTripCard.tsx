@@ -1,10 +1,12 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState, useMemo } from 'react';
 import { apiClient } from '../../api/client';
 import type { Ride } from '../../types';
 import { PhoneIcon } from '../common/Icons';
 import { UberMap } from '../map/UberMap';
 import { fetchRouteGeometry, sampleRoutePosition } from '../../utils/routing.ts';
 import { calculateBearing } from '../../utils/telemetryStore.ts';
+import { calculateFareBreakdown, type VehicleType } from '../../utils/fare.ts';
+import { calculateRideDistance } from '../../utils/location.ts';
 
 interface ActiveTripCardProps {
   ride: Ride;
@@ -39,6 +41,9 @@ export const ActiveTripCard: React.FC<ActiveTripCardProps> = ({
   const [driverCoords, setDriverCoords] = useState<[number, number]>(getInitialDriverCoords);
   const [driverBearing, setDriverBearing] = useState<number>(45);
   const [routeCoordinates, setRouteCoordinates] = useState<[number, number][]>([]);
+
+  const pickupCoords = useMemo<[number, number]>(() => [ride.pickupLng, ride.pickupLat], [ride.pickupLng, ride.pickupLat]);
+  const dropoffCoords = useMemo<[number, number]>(() => [ride.dropoffLng, ride.dropoffLat], [ride.dropoffLng, ride.dropoffLat]);
 
   useEffect(() => {
     if (ride.status === 'IN_PROGRESS') {
@@ -183,6 +188,33 @@ export const ActiveTripCard: React.FC<ActiveTripCardProps> = ({
   const fare = ride.fare;
   const vehicleTypeLabel = ride.driver?.vehicleType ?? 'Standard';
 
+  const estimatedPayout = useMemo(() => {
+    if (fare?.totalFare != null) return fare.totalFare;
+    if (ride.fare?.totalFare != null) return ride.fare.totalFare;
+    const dist =
+      ride.distanceKm ??
+      calculateRideDistance(
+        { lat: ride.pickupLat, lng: ride.pickupLng },
+        { lat: ride.dropoffLat, lng: ride.dropoffLng },
+        2
+      );
+    if (dist != null && dist > 0) {
+      const vType = (ride.vehicleType as VehicleType) || (ride.driver?.vehicleType as VehicleType) || 'STANDARD';
+      return calculateFareBreakdown(dist, vType).totalFare;
+    }
+    return null;
+  }, [
+    fare?.totalFare,
+    ride.fare?.totalFare,
+    ride.distanceKm,
+    ride.pickupLat,
+    ride.pickupLng,
+    ride.dropoffLat,
+    ride.dropoffLng,
+    ride.vehicleType,
+    ride.driver?.vehicleType,
+  ]);
+
   return (
     <div className="card active-trip-card">
       <div className="card-header">
@@ -236,8 +268,8 @@ export const ActiveTripCard: React.FC<ActiveTripCardProps> = ({
           pitch={0}
           bearing={0}
           enable3dBuildings={false}
-          pickupCoords={[ride.pickupLng, ride.pickupLat]}
-          dropoffCoords={[ride.dropoffLng, ride.dropoffLat]}
+          pickupCoords={pickupCoords}
+          dropoffCoords={dropoffCoords}
           driverCoords={driverCoords}
           driverBearing={driverBearing}
           routeCoordinates={routeCoordinates}
@@ -306,7 +338,7 @@ export const ActiveTripCard: React.FC<ActiveTripCardProps> = ({
         <div className="metric-box">
           <span className="metric-label">Est. payout</span>
           <span className="metric-val text-success tabular-nums">
-            ₹{fare?.totalFare != null ? Math.round(fare.totalFare) : (ride.fare?.totalFare != null ? Math.round(ride.fare.totalFare) : '—')}
+            {estimatedPayout != null ? `₹${Math.round(estimatedPayout)}` : '—'}
           </span>
         </div>
       </div>
