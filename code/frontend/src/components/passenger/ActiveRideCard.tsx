@@ -3,8 +3,7 @@ import { apiClient } from '../../api/client';
 import type { Ride, RideStatus, RideTrackingInfo } from '../../types';
 import { CheckIcon, CarIcon, RefreshIcon, CloseIcon, StarIcon, PhoneIcon } from '../common/Icons';
 import { UberMap } from '../map/UberMap';
-import { useMarkerInterpolator } from '../map/useMarkerInterpolator';
-import { TelemetryStore, calculateProgressEta } from '../../utils/telemetryStore.ts';
+import { TelemetryStore, calculateProgressEta, calculateBearing } from '../../utils/telemetryStore.ts';
 import { fetchRouteGeometry } from '../../utils/routing.ts';
 
 interface ActiveRideCardProps {
@@ -146,9 +145,22 @@ export const ActiveRideCard: React.FC<ActiveRideCardProps> = ({
       }));
   }, [ride.driver, availableDrivers]);
 
-  // Decoupled Visual Marker Interpolation
-  const { currentCoords: interpolatedDriverCoords, bearing: driverBearing } =
-    useMarkerInterpolator(targetDriverCoords);
+  // Compute vehicle bearing smoothly when driver coordinates update
+  const prevDriverCoordsRef = useRef<[number, number] | null>(null);
+  const driverBearing = useMemo(() => {
+    if (!targetDriverCoords) return 0;
+    if (!prevDriverCoordsRef.current) {
+      prevDriverCoordsRef.current = targetDriverCoords;
+      return 0;
+    }
+    const prev = prevDriverCoordsRef.current;
+    if (prev[0] === targetDriverCoords[0] && prev[1] === targetDriverCoords[1]) {
+      return 0;
+    }
+    const b = calculateBearing(prev, targetDriverCoords);
+    prevDriverCoordsRef.current = targetDriverCoords;
+    return b;
+  }, [targetDriverCoords]);
 
   // Poll Tracking Data
   useEffect(() => {
@@ -391,7 +403,7 @@ export const ActiveRideCard: React.FC<ActiveRideCardProps> = ({
     setMessage(null);
     try {
       const res = await apiClient.cancelRide(ride.id);
-      const updated = (res.data as any)?.ride ?? res.data;
+      const updated = (res.data as any)?.ride ?? res.data ?? { ...ride, status: 'CANCELLED' as const };
       if (updated) {
         onRideUpdated?.(updated);
       }
@@ -520,7 +532,7 @@ export const ActiveRideCard: React.FC<ActiveRideCardProps> = ({
         <UberMap
           pickupCoords={pickupCoords}
           dropoffCoords={dropoffCoords}
-          driverCoords={interpolatedDriverCoords}
+          driverCoords={targetDriverCoords}
           driverBearing={driverBearing}
           routeCoordinates={routeCoordinates}
           interactivePins={false}

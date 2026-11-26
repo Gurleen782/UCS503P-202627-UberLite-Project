@@ -253,14 +253,19 @@ export const UberMap: React.FC<UberMapProps> = ({
     const container = containerRef.current;
     if (!container) return;
 
+    let rafId: number | null = null;
     const ro = new ResizeObserver(() => {
-      if (mapRef.current) {
-        mapRef.current.resize();
-      }
+      if (rafId) cancelAnimationFrame(rafId);
+      rafId = requestAnimationFrame(() => {
+        if (mapRef.current) {
+          mapRef.current.resize();
+        }
+      });
     });
     ro.observe(container);
 
     return () => {
+      if (rafId) cancelAnimationFrame(rafId);
       ro.disconnect();
     };
   }, []);
@@ -354,18 +359,17 @@ export const UberMap: React.FC<UberMapProps> = ({
 
     const pKey = pickupCoords ? `${pickupCoords[0].toFixed(4)},${pickupCoords[1].toFixed(4)}` : '';
     const dKey = dropoffCoords ? `${dropoffCoords[0].toFixed(4)},${dropoffCoords[1].toFixed(4)}` : '';
-    const hasRoute = Boolean(routeCoordinates && routeCoordinates.length > 0);
-    const boundsKey = `${pKey}|${dKey}|${hasRoute ? 'route' : 'direct'}`;
+    const waypointsKey = `${pKey}|${dKey}`;
 
     if (pickupCoords && dropoffCoords) {
       // If bounds already fitted for these waypoints, do not reset camera
-      if (lastFittedBoundsKeyRef.current === boundsKey) return;
+      if (lastFittedBoundsKeyRef.current === waypointsKey) return;
 
       // If user has manually moved/zoomed the map, do not override unless waypoints changed
-      const waypointsChanged = !lastFittedBoundsKeyRef.current.startsWith(`${pKey}|${dKey}|`);
+      const waypointsChanged = !lastFittedBoundsKeyRef.current.startsWith(waypointsKey);
       if (userInteractedRef.current && !waypointsChanged) return;
 
-      lastFittedBoundsKeyRef.current = boundsKey;
+      lastFittedBoundsKeyRef.current = waypointsKey;
       userInteractedRef.current = false;
       fitRouteBounds();
     } else if (pickupCoords) {

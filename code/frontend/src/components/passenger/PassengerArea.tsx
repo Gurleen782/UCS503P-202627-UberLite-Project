@@ -62,14 +62,18 @@ export const PassengerArea: React.FC<PassengerAreaProps> = ({ onOpenAuth }) => {
       const res = await apiClient.getRideDetails(rideId);
       const updated = (res.data as any)?.ride ?? res.data;
       if (updated) {
-        setActiveRide(updated as Ride);
         if (!ACTIVE_STATUSES.has(updated.status)) {
           stopPolling();
+          setActiveRide(null);
           if (updated.status === 'COMPLETED') {
             setFeedbackRideId(updated.id);
-          } else {
-            setActiveRide(null);
+          } else if (updated.status === 'CANCELLED') {
+            setActiveTab('book');
+            setSuccessBanner('Ride was cancelled.');
+            setTimeout(() => setSuccessBanner(null), 5000);
           }
+        } else {
+          setActiveRide(updated as Ride);
         }
       }
     } catch {
@@ -112,6 +116,27 @@ export const PassengerArea: React.FC<PassengerAreaProps> = ({ onOpenAuth }) => {
     setTimeout(() => setSuccessBanner(null), 6000);
   };
 
+  const handleRideUpdated = (updated: Ride) => {
+    if (updated.status === 'CANCELLED') {
+      stopPolling();
+      setActiveRide(null);
+      setActiveTab('book');
+      setSuccessBanner('Ride was cancelled successfully.');
+      setTimeout(() => setSuccessBanner(null), 5000);
+      return;
+    }
+    if (!ACTIVE_STATUSES.has(updated.status)) {
+      stopPolling();
+      if (updated.status === 'COMPLETED') {
+        setFeedbackRideId(updated.id);
+      }
+      setActiveRide(null);
+      setActiveTab('book');
+      return;
+    }
+    setActiveRide(updated);
+  };
+
   const handleRefreshRide = () => {
     if (activeRide) {
       refreshActiveRide(activeRide.id);
@@ -144,7 +169,7 @@ export const PassengerArea: React.FC<PassengerAreaProps> = ({ onOpenAuth }) => {
             <ActiveRideCard
               ride={activeRide}
               onRefresh={handleRefreshRide}
-              onRideUpdated={(updated) => setActiveRide(updated)}
+              onRideUpdated={handleRideUpdated}
               onOpenFeedback={(id) => setFeedbackRideId(id)}
             />
           )}
@@ -165,7 +190,7 @@ export const PassengerArea: React.FC<PassengerAreaProps> = ({ onOpenAuth }) => {
             <ActiveRideCard
               ride={activeRide}
               onRefresh={handleRefreshRide}
-              onRideUpdated={(updated) => setActiveRide(updated)}
+              onRideUpdated={handleRideUpdated}
               onOpenFeedback={(id) => setFeedbackRideId(id)}
             />
           ) : (

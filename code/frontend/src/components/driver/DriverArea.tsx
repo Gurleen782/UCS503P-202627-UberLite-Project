@@ -92,6 +92,29 @@ export const DriverArea: React.FC<DriverAreaProps> = ({ onOpenAuth }) => {
           setActiveTrip(inProgress ?? null);
           return;
         }
+        if (targetStatus === 'ACCEPTED') {
+          const rideInList = rides.find((r) => r.id === pendingId);
+          const nonMatched = rides.filter((r) => r.id !== pendingId);
+          const matched = nonMatched.find((r) => r.status === 'MATCHED');
+          setIncomingRide(matched ?? null);
+          setActiveTrip(rideInList ? { ...rideInList, status: 'ACCEPTED' } : activeTrip);
+          return;
+        }
+        if (targetStatus === 'IN_PROGRESS') {
+          const rideInList = rides.find((r) => r.id === pendingId);
+          const matched = rides.find((r) => r.status === 'MATCHED' && r.id !== pendingId);
+          setIncomingRide(matched ?? null);
+          setActiveTrip(rideInList ? { ...rideInList, status: 'IN_PROGRESS' } : activeTrip);
+          return;
+        }
+        if (targetStatus === 'COMPLETED') {
+          const nonCompleted = rides.filter((r) => r.id !== pendingId);
+          const matched = nonCompleted.find((r) => r.status === 'MATCHED');
+          const inProgress = nonCompleted.find((r) => r.status === 'ACCEPTED' || r.status === 'IN_PROGRESS');
+          setIncomingRide(matched ?? null);
+          setActiveTrip(inProgress ?? null);
+          return;
+        }
       }
 
       const matched = rides.find((r) => r.status === 'MATCHED');
