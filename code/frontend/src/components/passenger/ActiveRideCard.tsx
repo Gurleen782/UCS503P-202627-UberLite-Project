@@ -36,6 +36,66 @@ export const ActiveRideCard: React.FC<ActiveRideCardProps> = ({
   const [availableDrivers, setAvailableDrivers] = useState<any[]>([]);
   const [isLoadingDrivers, setIsLoadingDrivers] = useState(false);
   const [assigningDriverId, setAssigningDriverId] = useState<string | null>(null);
+  const [declinedDriverIds, setDeclinedDriverIds] = useState<string[]>(() => {
+    try {
+      const stored = sessionStorage.getItem(`declined_drivers_${ride.id}`);
+      return stored ? JSON.parse(stored) : [];
+    } catch {
+      return [];
+    }
+  });
+  const [declineAlertModal, setDeclineAlertModal] = useState<{
+    driverName: string;
+    driverId?: string;
+  } | null>(null);
+
+  const prevRideRef = useRef<Ride>(ride);
+  const lastAssignedDriverRef = useRef<{ id: string; name: string } | null>(
+    ride.driver
+      ? { id: ride.driver.id, name: ride.driver.user?.name || (ride.driver as any)?.name || 'Driver' }
+      : null
+  );
+
+  // Detect if a matched driver declined the ride request
+  useEffect(() => {
+    const prev = prevRideRef.current;
+    prevRideRef.current = ride;
+
+    const wasAssigned = prev && (prev.status === 'MATCHED' || prev.driver != null || prev.driverId != null);
+    const isNowRequestedWithoutDriver = ride.status === 'REQUESTED' && !ride.driver && !ride.driverId;
+
+    if (prev && prev.id === ride.id && wasAssigned && isNowRequestedWithoutDriver) {
+      const declinedId = prev.driverId || prev.driver?.id || lastAssignedDriverRef.current?.id;
+      const declinedName =
+        prev.driver?.user?.name ||
+        (prev.driver as any)?.name ||
+        lastAssignedDriverRef.current?.name ||
+        'The driver';
+
+      if (declinedId) {
+        setDeclinedDriverIds((prevIds) => {
+          if (prevIds.includes(declinedId)) return prevIds;
+          const next = [...prevIds, declinedId];
+          try {
+            sessionStorage.setItem(`declined_drivers_${ride.id}`, JSON.stringify(next));
+          } catch {}
+          return next;
+        });
+      }
+
+      setDeclineAlertModal({
+        driverName: declinedName,
+        driverId: declinedId,
+      });
+
+      lastAssignedDriverRef.current = null;
+    } else if (ride.status === 'MATCHED' && ride.driver) {
+      lastAssignedDriverRef.current = {
+        id: ride.driver.id,
+        name: ride.driver.user?.name || (ride.driver as any)?.name || 'Driver',
+      };
+    }
+  }, [ride]);
 
   // Phase 2 Telemetry & Routing State
   const telemetryStoreRef = useRef(new TelemetryStore());
@@ -209,12 +269,18 @@ export const ActiveRideCard: React.FC<ActiveRideCardProps> = ({
         vehicleType: ride.vehicleType,
       });
       if (res.data) {
-        setMessage({ text: 'Driver assigned. Updating ride details.', type: 'success' });
+        setMessage({ text: 'Driver assigned. Waiting for driver confirmation.', type: 'success' });
         const updated = (res.data as any)?.ride ?? res.data;
+        if (updated?.driver) {
+          lastAssignedDriverRef.current = {
+            id: updated.driver.id,
+            name: updated.driver.user?.name || updated.driver.name || 'Driver',
+          };
+        }
         onRideUpdated?.(updated);
         onRefresh();
       } else if (res.success) {
-        setMessage({ text: 'Driver assigned. Updating ride details.', type: 'success' });
+        setMessage({ text: 'Driver assigned. Waiting for driver confirmation.', type: 'success' });
         onRefresh();
       } else {
         setMessage({ text: 'Match dispatched. Refreshing status.', type: 'info' });
@@ -269,14 +335,18 @@ export const ActiveRideCard: React.FC<ActiveRideCardProps> = ({
     setAssigningDriverId(driverId);
     setMessage(null);
     try {
+      const chosen = availableDrivers.find((d: any) => (d.driverId || d.id) === driverId);
+      const chosenName = chosen?.name || chosen?.user?.name || 'Driver';
+      lastAssignedDriverRef.current = { id: driverId, name: chosenName };
+
       const res = await apiClient.assignRideDriver(ride.id, driverId);
       if (res.data) {
-        setMessage({ text: 'Driver assigned successfully. Updating ride details.', type: 'success' });
+        setMessage({ text: 'Driver assigned successfully. Waiting for driver confirmation.', type: 'success' });
         const updated = (res.data as any)?.ride ?? res.data;
         onRideUpdated?.(updated);
         onRefresh();
       } else if (res.success) {
-        setMessage({ text: 'Driver assigned successfully. Updating ride details.', type: 'success' });
+        setMessage({ text: 'Driver assigned successfully. Waiting for driver confirmation.', type: 'success' });
         onRefresh();
       }
     } catch (err: any) {
@@ -321,7 +391,46 @@ export const ActiveRideCard: React.FC<ActiveRideCardProps> = ({
   const isActiveStatus = ['REQUESTED', 'MATCHED', 'ACCEPTED', 'IN_PROGRESS'].includes(ride.status);
 
   return (
-    <div className="card active-ride-card">
+    <>
+      {declineAlertModal && (
+        <div className="modal-backdrop" style={{ zIndex: 1000 }}>
+          <div className="modal-card" style={{ maxWidth: '420px', textAlign: 'center' }}>
+            <div
+              style={{
+                width: '52px',
+                height: '52px',
+                borderRadius: '50%',
+                backgroundColor: 'rgba(239, 68, 68, 0.12)',
+                color: 'var(--semantic-red, #dc2626)',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                margin: '0 auto 1rem',
+              }}
+            >
+              <CloseIcon size={24} color="var(--semantic-red, #dc2626)" />
+            </div>
+            <h3 style={{ fontSize: '1.2rem', fontWeight: 600, marginBottom: '0.5rem', color: 'var(--text-primary)' }}>
+              Ride Request Declined
+            </h3>
+            <p className="text-muted text-sm" style={{ marginBottom: '1.5rem', lineHeight: '1.5' }}>
+              <strong>{declineAlertModal.driverName}</strong> has declined your ride request.
+              <br />
+              Please choose another available driver from the list below.
+            </p>
+            <button
+              type="button"
+              className="btn btn-primary"
+              style={{ width: '100%', padding: '0.625rem' }}
+              onClick={() => setDeclineAlertModal(null)}
+            >
+              Select Another Driver
+            </button>
+          </div>
+        </div>
+      )}
+
+      <div className="card active-ride-card">
       <div className="card-header">
         <div className="active-header-left">
           <span className="live-tag">
@@ -460,6 +569,14 @@ export const ActiveRideCard: React.FC<ActiveRideCardProps> = ({
                 <span className="tabular-nums">{ride.driver.user.phone}</span>
               </div>
             )}
+            {ride.status === 'MATCHED' && (
+              <div style={{ marginTop: '0.5rem', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                <span className="status-dot"></span>
+                <span className="text-xs text-muted" style={{ fontWeight: 500 }}>
+                  Ride request dispatched. Waiting for {ride.driver.user?.name || 'driver'} to accept…
+                </span>
+              </div>
+            )}
           </div>
         </div>
       ) : null}
@@ -500,6 +617,24 @@ export const ActiveRideCard: React.FC<ActiveRideCardProps> = ({
 
       {!ride.driver && ride.status === 'REQUESTED' && (
         <div className="unassigned-dispatch-banner" style={{ padding: '1rem', border: '1px solid var(--border-subtle, #e5e7eb)', borderRadius: '10px' }}>
+          {declinedDriverIds.length > 0 && (
+            <div
+              className="alert alert-error"
+              style={{
+                margin: '0 0 1rem 0',
+                padding: '0.625rem 0.875rem',
+                fontSize: '0.8125rem',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '8px',
+              }}
+            >
+              <CloseIcon size={14} color="var(--semantic-red, #dc2626)" />
+              <span>
+                A previously requested driver declined your trip. Please choose a different driver from the list below.
+              </span>
+            </div>
+          )}
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '0.75rem', flexWrap: 'wrap' }}>
             <div>
               <div className="font-medium text-sm text-primary">Ride Requested</div>
@@ -544,6 +679,7 @@ export const ActiveRideCard: React.FC<ActiveRideCardProps> = ({
                 {availableDrivers.map((d: any) => {
                   const dId = d.driverId || d.id;
                   const isThisAssigning = assigningDriverId === dId;
+                  const isDeclined = declinedDriverIds.includes(dId);
                   return (
                     <div
                       key={dId}
@@ -553,10 +689,11 @@ export const ActiveRideCard: React.FC<ActiveRideCardProps> = ({
                         alignItems: 'center',
                         justifyContent: 'space-between',
                         padding: '0.625rem 0.75rem',
-                        backgroundColor: 'var(--bg-surface-elevated, #ffffff)',
-                        border: '1px solid var(--border-subtle, #e5e7eb)',
+                        backgroundColor: isDeclined ? 'var(--bg-subtle, #f9fafb)' : 'var(--bg-surface-elevated, #ffffff)',
+                        border: isDeclined ? '1px dashed var(--border-subtle, #e5e7eb)' : '1px solid var(--border-subtle, #e5e7eb)',
                         borderRadius: '8px',
                         gap: '0.75rem',
+                        opacity: isDeclined ? 0.65 : 1,
                       }}
                     >
                       <div style={{ display: 'flex', alignItems: 'center', gap: '0.625rem', minWidth: 0 }}>
@@ -565,20 +702,35 @@ export const ActiveRideCard: React.FC<ActiveRideCardProps> = ({
                             width: '32px',
                             height: '32px',
                             borderRadius: '50%',
-                            backgroundColor: 'var(--bg-subtle, #f3f4f6)',
+                            backgroundColor: isDeclined ? 'rgba(239, 68, 68, 0.1)' : 'var(--bg-subtle, #f3f4f6)',
                             display: 'flex',
                             alignItems: 'center',
                             justifyContent: 'center',
                             flexShrink: 0,
                           }}
                         >
-                          <CarIcon size={16} />
+                          <CarIcon size={16} color={isDeclined ? 'var(--semantic-red, #dc2626)' : 'currentColor'} />
                         </div>
                         <div style={{ minWidth: 0 }}>
-                          <div style={{ display: 'flex', alignItems: 'center', gap: '0.375rem' }}>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '0.375rem', flexWrap: 'wrap' }}>
                             <span className="font-medium text-sm text-primary" style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                               {d.name || 'Available Driver'}
                             </span>
+                            {isDeclined && (
+                              <span
+                                style={{
+                                  fontSize: '10px',
+                                  fontWeight: 600,
+                                  color: 'var(--semantic-red, #dc2626)',
+                                  backgroundColor: 'rgba(239, 68, 68, 0.12)',
+                                  border: '1px solid rgba(239, 68, 68, 0.25)',
+                                  padding: '1px 6px',
+                                  borderRadius: '4px',
+                                }}
+                              >
+                                Declined
+                              </span>
+                            )}
                             <span className="rating-pill tabular-nums" style={{ fontSize: '11px', padding: '1px 4px' }}>
                               <StarIcon size={10} filled color="var(--semantic-amber)" />
                               {d.rating != null ? d.rating.toFixed(1) : '5.0'}
@@ -601,12 +753,18 @@ export const ActiveRideCard: React.FC<ActiveRideCardProps> = ({
                         </div>
                       </div>
                       <button
-                        className="btn btn-sm btn-primary"
+                        className={`btn btn-sm ${isDeclined ? 'btn-outline' : 'btn-primary'}`}
                         onClick={() => handleAssignDriver(dId)}
-                        disabled={isThisAssigning || isMatching}
-                        style={{ flexShrink: 0, padding: '0.35rem 0.75rem', fontSize: '12px' }}
+                        disabled={isThisAssigning || isMatching || isDeclined}
+                        style={{
+                          flexShrink: 0,
+                          padding: '0.35rem 0.75rem',
+                          fontSize: '12px',
+                          ...(isDeclined ? { opacity: 0.6, cursor: 'not-allowed' } : {}),
+                        }}
+                        title={isDeclined ? 'This driver previously declined your request' : 'Select this driver'}
                       >
-                        {isThisAssigning ? 'Assigning…' : 'Select'}
+                        {isThisAssigning ? 'Assigning…' : isDeclined ? 'Declined' : 'Select'}
                       </button>
                     </div>
                   );
@@ -638,5 +796,6 @@ export const ActiveRideCard: React.FC<ActiveRideCardProps> = ({
         </div>
       )}
     </div>
+    </>
   );
 };
