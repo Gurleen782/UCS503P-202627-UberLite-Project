@@ -225,8 +225,6 @@ export const RideBookingCard: React.FC<RideBookingCardProps> = ({ onRideCreated,
 
       const rideData = (res.data as any)?.ride ?? res.data;
       if (rideData) {
-        // Kick off driver matching immediately upon booking with requested vehicle tier
-        apiClient.matchRide(rideData.id, { maxRadiusKm: 100, vehicleType }).catch(() => {});
         onRideCreated(rideData);
       }
     } catch (err: any) {

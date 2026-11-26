@@ -107,7 +107,7 @@ export const PassengerArea: React.FC<PassengerAreaProps> = ({ onOpenAuth }) => {
     const msg =
       ride.status === 'MATCHED'
         ? 'Driver matched. Your ride is confirmed.'
-        : 'Ride requested. Searching for an available driver…';
+        : 'Ride requested. Please select an available driver from the list.';
     setSuccessBanner(msg);
     setTimeout(() => setSuccessBanner(null), 6000);
   };
