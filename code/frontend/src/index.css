@@ -1,0 +1,133 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap');
+
+:root {
+  --font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  /* Botanical Palette: #15370D (Forest), #728E6D (Sage), #E5CD82 (Gold), #FFF2B4 (Cream) */
+  --palette-forest: #15370D;
+  --palette-sage: #728E6D;
+  --palette-gold: #E5CD82;
+  --palette-cream: #FFF2B4;
+
+  /* Warm, organic neutral background ramp */
+  --bg-base: #faf8f2;
+  --bg-surface: #ffffff;
+  --bg-surface-elevated: #f4f0e4;
+  --bg-surface-hover: #ece7d6;
+  --bg-surface-active: #e2dcbe;
+
+  /* Quiet hairline borders tinted with forest green */
+  --border-subtle: rgba(21, 55, 13, 0.08);
+  --border-muted: rgba(21, 55, 13, 0.16);
+  --border-strong: rgba(21, 55, 13, 0.28);
+
+  /* High-contrast typographic roles */
+  --text-primary: #15370D;
+  --text-secondary: #3b5037;
+  --text-muted: #647761;
+
+  /* Primary accent: Forest green with sage and gold accents */
+  --accent: #15370D;
+  --accent-hover: #10290a;
+  --accent-surface: rgba(114, 142, 109, 0.14);
+  --accent-border: rgba(114, 142, 109, 0.35);
+  --accent-text: #24521e;
+
+  /* Palette features */
+  --color-sage: #728E6D;
+  --color-sage-surface: rgba(114, 142, 109, 0.16);
+  --color-gold: #E5CD82;
+  --color-gold-deep: #8f6f1c;
+  --color-cream: #FFF2B4;
+  --color-cream-surface: rgba(255, 242, 180, 0.45);
+
+  /* Precision semantics */
+  --semantic-amber: #94711d;
+  --semantic-amber-surface: rgba(229, 205, 130, 0.22);
+  --semantic-amber-border: rgba(229, 205, 130, 0.55);
+
+  --semantic-red: #a82929;
+  --semantic-red-surface: rgba(168, 41, 41, 0.08);
+  --semantic-red-border: rgba(168, 41, 41, 0.25);
+
+  /* Mathematical nested corner radii */
+  --radius-panel: 16px;
+  --radius-card: 12px;
+  --radius-control: 8px;
+  --radius-badge: 4px;
+  --radius-full: 9999px;
+
+  /* Soft, diffused warm shadows */
+  --shadow-sm: 0 1px 2px rgba(21, 55, 13, 0.05);
+  --shadow-md: 0 4px 6px -1px rgba(21, 55, 13, 0.07), 0 2px 4px -1px rgba(21, 55, 13, 0.04);
+  --shadow-lg: 0 10px 15px -3px rgba(21, 55, 13, 0.09), 0 4px 6px -2px rgba(21, 55, 13, 0.05);
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: var(--font-family);
+  background-color: var(--bg-base);
+  color: var(--text-primary);
+  min-height: 100vh;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+button {
+  font-family: inherit;
+  cursor: pointer;
+  border: none;
+  background: none;
+  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease, opacity 140ms ease;
+}
+
+input, select, textarea {
+  font-family: inherit;
+  font-size: 0.9375rem;
+  color: var(--text-primary);
+}
+
+/* Utilities */
+.tabular-nums {
+  font-feature-settings: 'tnum';
+  font-variant-numeric: tabular-nums;
+}
+
+.text-xs { font-size: 0.75rem; line-height: 1rem; }
+.text-sm { font-size: 0.875rem; line-height: 1.25rem; }
+.text-muted { color: var(--text-muted); }
+.text-secondary { color: var(--text-secondary); }
+.text-primary { color: var(--text-primary); }
+.text-success { color: var(--accent-text); }
+.text-warning { color: var(--semantic-amber); }
+.text-danger { color: var(--semantic-red); }
+.font-medium { font-weight: 500; }
+.font-semibold { font-weight: 600; }
+.mt-3 { margin-top: 0.75rem; }
+.mt-4 { margin-top: 1rem; }
+.text-center { text-align: center; }
+
+/* Calm micro status dot */
+.status-dot {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background-color: var(--accent-text);
+  flex-shrink: 0;
+}
+
+.status-dot-amber {
+  background-color: var(--semantic-amber);
+}
+
+.status-dot-muted {
+  background-color: var(--text-muted);
+}
