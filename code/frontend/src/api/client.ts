@@ -9,8 +9,16 @@ import type {
   RideEventPayload,
 } from '../types';
 
-const API_BASE_URL =
+const rawApiBaseUrl =
   import.meta.env.VITE_API_URL || import.meta.env.VITE_API_BASE_URL || '';
+
+const API_BASE_URL =
+  rawApiBaseUrl &&
+  !rawApiBaseUrl.startsWith('http://') &&
+  !rawApiBaseUrl.startsWith('https://') &&
+  !rawApiBaseUrl.startsWith('/')
+    ? `https://${rawApiBaseUrl}`
+    : rawApiBaseUrl;
 
 class ApiClient {
   private baseUrl: string;
